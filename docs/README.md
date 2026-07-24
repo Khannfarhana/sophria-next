@@ -10,6 +10,7 @@ For business operators, dispatch teams, and platform users.
 For developers and engineers working on the codebase.
 - [System Design](tech/system-design.md): In-depth architectural details, database schemas, role-based access control, the fare calculation engine, Stripe integrations, and security models.
 - [Mailer Setup](tech/mailer-setup.md): Environment configuration, usage instructions, and templates for the Resend transactional email integration.
+- [Integrations & External Accounts](tech/integrations.md): A full list of every external service and account used in the project (Supabase, Stripe, Mapbox, Resend, Google OAuth, Vercel), including what each service does, required environment variables, and links to dashboards.
 
 ## 📝 Plans
 For project management and product roadmap planning.
