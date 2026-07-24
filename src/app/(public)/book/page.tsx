@@ -22,9 +22,6 @@ import { useTariffDestinations } from "@/hooks/use-tariff-destinations";
 import { priceBreakdown, tripTypeLabel, HOURLY_MIN_HOURS, type TripType } from "@/lib/pricing";
 import { MAX_STOPS, isFilledStop, routableStops, type BookingStop } from "@/lib/stops";
 import { resolvePearsonTariff } from "@/lib/tariff";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
-import { queries as mockDb } from "@/data/data";
-import { mockCreateBooking } from "@/lib/mock-db/actions";
 
 type Coords = { lng: number; lat: number } | null;
 
@@ -149,7 +146,6 @@ function BookFlow() {
   const { data: vehicles } = useQuery<BookVehicle[]>({
     queryKey: ["vehicles-book"],
     queryFn: async () => {
-      if (!SUPABASE_ENABLED) return mockDb.activeVehicles();
       const { data, error } = await supabase.from("vehicles").select("*").eq("is_active", true).order("sort_order").order("base_rate");
       if (error) throw error;
       return data as unknown as BookVehicle[];
@@ -300,9 +296,7 @@ function BookFlow() {
         distanceKm: s.distanceKm,
         durationMin: s.durationMin,
       };
-      const res = SUPABASE_ENABLED
-        ? await createBookingAction(payload)
-        : await mockCreateBooking({ ...payload, customerId: user.id });
+      const res = await createBookingAction(payload);
       if ("error" in res) {
         toast.error(res.error);
         return;

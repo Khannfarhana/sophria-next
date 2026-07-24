@@ -21,16 +21,6 @@ import {
   startRideAction,
   completeRideAction,
 } from "@/lib/actions";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
-import {
-  mockDriverByUserId,
-  mockRidesForDriver,
-  mockSetDriverAvailability,
-  mockAcceptRide,
-  mockDeclineRide,
-  mockStartRide,
-  mockCompleteRide,
-} from "@/lib/mock-db/actions";
 
 export default function DriverPage() {
   return (
@@ -82,7 +72,6 @@ function DriverPortal() {
     queryKey: ["driver-self", user?.id],
     enabled: !!user?.id,
     queryFn: async () => {
-      if (!SUPABASE_ENABLED) return mockDriverByUserId(user!.id);
       const { data } = await supabase.from("drivers").select("*").eq("user_id", user!.id).maybeSingle();
       return data;
     },
@@ -101,7 +90,6 @@ function DriverPortal() {
     enabled: !!driver,
     refetchInterval: 30_000, // new assignments appear without a manual reload
     queryFn: async () => {
-      if (!SUPABASE_ENABLED) return mockRidesForDriver(driver!.id);
       const { data, error } = await supabase
         .from("bookings")
         // Explicit columns — never expose start_otp OR the customer fare to
@@ -118,8 +106,7 @@ function DriverPortal() {
     if (!driver) return;
     const next = !available;
     try {
-      if (SUPABASE_ENABLED) await updateDriverAvailabilityAction(next);
-      else await mockSetDriverAvailability(driver.id, next);
+      await updateDriverAvailabilityAction(next);
       setAvailable(next);
       toast.success(next ? "● Online" : "○ Offline");
     } catch (err: unknown) {
@@ -129,8 +116,7 @@ function DriverPortal() {
 
   const acceptRide = async (r: DriverRide) => {
     try {
-      if (SUPABASE_ENABLED) await acceptRideAction(r.id);
-      else await mockAcceptRide(r.id);
+      await acceptRideAction(r.id);
       toast.success("Ride accepted");
       qc.invalidateQueries({ queryKey: ["driver-rides"] });
     } catch (err: unknown) {
@@ -140,8 +126,7 @@ function DriverPortal() {
 
   const rejectRide = async (r: DriverRide) => {
     try {
-      if (SUPABASE_ENABLED) await declineRideAction(r.id);
-      else await mockDeclineRide(r.id);
+      await declineRideAction(r.id);
       toast.success("Ride declined — returned to dispatch");
       qc.invalidateQueries({ queryKey: ["driver-rides"] });
     } catch (err: unknown) {
@@ -151,8 +136,7 @@ function DriverPortal() {
 
   const startRide = async (r: DriverRide, otp: string) => {
     // Errors propagate to the OTP panel, which shows them inline for retry.
-    if (SUPABASE_ENABLED) await startRideAction(r.id, otp);
-    else await mockStartRide(r.id, otp);
+    await startRideAction(r.id, otp);
     toast.success("Ride started");
     qc.invalidateQueries({ queryKey: ["driver-rides"] });
     setOpenRide((cur) => cur && { ...cur, status: "in_progress" });
@@ -161,7 +145,7 @@ function DriverPortal() {
   const completeRide = async (r: DriverRide) => {
     try {
       // Earnings are computed server-side from the payout snapshot — not sent by us.
-      const res = SUPABASE_ENABLED ? await completeRideAction(r.id) : await mockCompleteRide(r.id);
+      const res = await completeRideAction(r.id);
       toast.success(
         res.earned != null ? `Ride completed · earned $${Number(res.earned).toFixed(2)}` : "Ride completed",
       );

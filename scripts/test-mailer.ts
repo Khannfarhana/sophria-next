@@ -3,8 +3,10 @@ import path from 'path';
 import Module from 'module';
 
 // Intercept and bypass the 'server-only' import when executing as a standalone script
-const originalLoad = (Module as any)._load;
-(Module as any)._load = function (request: string, parent: any, isMain: boolean) {
+type ModuleWithLoad = typeof Module & { _load: (request: string, parent: unknown, isMain: boolean) => unknown };
+const mod = Module as unknown as ModuleWithLoad;
+const originalLoad = mod._load;
+mod._load = function (request: string, parent: unknown, isMain: boolean) {
   if (request === 'server-only') {
     return {};
   }

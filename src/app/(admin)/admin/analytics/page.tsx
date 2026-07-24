@@ -9,8 +9,6 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { Panel, StatTile } from "@/components/admin/ui";
 import { useSupabase } from "@/hooks/use-supabase";
 import { useAdminKpi, useAdminDrivers } from "@/components/admin/admin-data";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
-import { mockEarningsRows } from "@/lib/mock-db/actions";
 
 export default function AdminAnalyticsPage() {
   return (
@@ -96,7 +94,6 @@ function Analytics() {
         days.push(dayKey(new Date(t).toISOString()));
       }
       const sinceIso = since.toISOString();
-      if (!SUPABASE_ENABLED) return { rows: (await mockEarningsRows(sinceIso)) as EarningsRow[], days };
       const { data } = await supabase
         .from("bookings")
         .select(

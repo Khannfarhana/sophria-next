@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useSupabase } from "@/hooks/use-supabase";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
 import {
   DEFAULT_PRICING_CONFIG,
   PRICING_CONFIG_COLUMNS,
@@ -30,7 +29,6 @@ export function usePricingConfig(): PricingConfig {
 
   const { data } = useQuery({
     queryKey: ["pricing-config"],
-    enabled: SUPABASE_ENABLED,
     // The card changes rarely, but a publish should reach an open booking tab
     // without a reload.
     staleTime: 30_000,

@@ -1,6 +1,5 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
 import {
   DEFAULT_PRICING_CONFIG,
   PRICING_CONFIG_COLUMNS,
@@ -41,7 +40,6 @@ function svc() {
 }
 
 export async function loadPricingConfig(): Promise<PricingConfig> {
-  if (!SUPABASE_ENABLED) return DEFAULT_PRICING_CONFIG;
   if (cache && Date.now() - cache.at < TTL_MS) return cache.value;
 
   try {
@@ -74,7 +72,6 @@ export function invalidatePricingConfig(): void {
  * long-haul).
  */
 export async function loadTariffDestinations(): Promise<Record<string, number> | null> {
-  if (!SUPABASE_ENABLED) return null;
   try {
     const { data, error } = await svc().from("tariff_destinations").select("name, tariff");
     if (error) throw new Error(error.message);

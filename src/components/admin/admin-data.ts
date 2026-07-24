@@ -20,19 +20,6 @@ import {
   setDriverCommissionAction,
   updateBookingFareAction,
 } from "@/lib/actions";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
-import {
-  mockAdminBookings,
-  mockAdminDrivers,
-  mockAdminVehicles,
-  mockAdminKpi,
-  mockVerifyDriver,
-  mockConfirmBooking,
-  mockRejectBooking,
-  mockAssignDriver,
-  mockSetDriverCommission,
-  mockUpdateBookingFare,
-} from "@/lib/mock-db/actions";
 
 export interface AdminBooking {
   id: string;
@@ -124,7 +111,6 @@ export function useAdminBookings(filter: string) {
     queryKey: ["admin-bookings", filter],
     refetchInterval: 30_000, // new bookings appear without a manual reload
     queryFn: async () => {
-      if (!SUPABASE_ENABLED) return mockAdminBookings(filter) as Promise<AdminBooking[]>;
       // Explicit columns — start_otp is not client-readable (column privilege).
       let q = supabase
         .from("bookings")
@@ -168,7 +154,6 @@ export function useAdminDrivers() {
   return useQuery({
     queryKey: ["admin-drivers"],
     queryFn: async () => {
-      if (!SUPABASE_ENABLED) return mockAdminDrivers() as Promise<AdminDriver[]>;
       const { data } = await supabase.from("drivers").select("*").order("created_at", { ascending: false });
       if (!data) return [];
       const ids = data.map((d) => d.user_id);
@@ -206,7 +191,6 @@ export function useAdminDriverDrafts() {
     queryKey: ["admin-driver-drafts"],
     refetchInterval: 30_000, // funnel view stays fresh alongside the KPIs
     queryFn: async () => {
-      if (!SUPABASE_ENABLED) return [] as AdminDriverDraft[];
       const { data } = await supabase
         .from("driver_application_drafts")
         .select("user_id, application_type, stage, form, photo_path, doc_paths, nudged_at, created_at, updated_at")
@@ -228,7 +212,6 @@ export function useAdminVehicles() {
   return useQuery({
     queryKey: ["admin-vehicles"],
     queryFn: async () => {
-      if (!SUPABASE_ENABLED) return mockAdminVehicles();
       return (await supabase.from("vehicles").select("*").order("sort_order").order("base_rate")).data;
     },
   });
@@ -240,7 +223,6 @@ export function useAdminKpi() {
     queryKey: ["admin-kpi"],
     refetchInterval: 30_000, // keep pace with the bookings list
     queryFn: async () => {
-      if (!SUPABASE_ENABLED) return mockAdminKpi();
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const [todays, active, monthly, pending] = await Promise.all([
         supabase.from("bookings").select("id", { count: "exact", head: true }).gte("created_at", today.toISOString()),
@@ -266,8 +248,7 @@ export function useAdminActions() {
 
   const confirmBooking = async (b: Pick<AdminBooking, "id" | "reference">) => {
     try {
-      if (SUPABASE_ENABLED) await confirmBookingAction(b.id);
-      else await mockConfirmBooking(b.id);
+      await confirmBookingAction(b.id);
       toast.success(`Booking ${b.reference} confirmed`);
       qc.invalidateQueries({ queryKey: ["admin-bookings"] });
       qc.invalidateQueries({ queryKey: ["admin-kpi"] });
@@ -277,15 +258,13 @@ export function useAdminActions() {
   };
 
   const rejectBooking = async (b: Pick<AdminBooking, "id" | "reference">, reason: string, notes: string | null) => {
-    if (SUPABASE_ENABLED) await rejectBookingAction(b.id, reason, notes);
-    else await mockRejectBooking(b.id, reason, notes);
+    await rejectBookingAction(b.id, reason, notes);
     toast.success(`Booking ${b.reference} rejected`);
     qc.invalidateQueries({ queryKey: ["admin-bookings"] });
   };
 
   const updateFare = async (b: Pick<AdminBooking, "id" | "reference" | "status">, amount: number, reason: string) => {
-    if (SUPABASE_ENABLED) await updateBookingFareAction(b.id, amount, reason);
-    else await mockUpdateBookingFare(b.id, amount, reason);
+    await updateBookingFareAction(b.id, amount, reason);
     toast.success(
       b.status === "confirmed"
         ? `Fare updated for ${b.reference} — payment request re-sent`
@@ -297,16 +276,14 @@ export function useAdminActions() {
   };
 
   const assignDriver = async (b: Pick<AdminBooking, "id" | "reference">, driverId: string, payout: number) => {
-    if (SUPABASE_ENABLED) await assignDriverAction(b.id, driverId, payout);
-    else await mockAssignDriver(b.id, driverId, payout);
+    await assignDriverAction(b.id, driverId, payout);
     toast.success(`Driver assigned to ${b.reference} — payout $${payout.toFixed(2)}`);
     qc.invalidateQueries({ queryKey: ["admin-bookings"] });
   };
 
   const verifyDriver = async (id: string, val: boolean) => {
     try {
-      if (SUPABASE_ENABLED) await verifyDriverAction(id, val);
-      else await mockVerifyDriver(id, val);
+      await verifyDriverAction(id, val);
       qc.invalidateQueries({ queryKey: ["admin-drivers"] });
       qc.invalidateQueries({ queryKey: ["admin-kpi"] });
       toast.success("Updated driver status");
@@ -316,8 +293,7 @@ export function useAdminActions() {
   };
 
   const setCommission = async (driverId: string, rate: number) => {
-    if (SUPABASE_ENABLED) await setDriverCommissionAction(driverId, rate);
-    else await mockSetDriverCommission(driverId, rate);
+    await setDriverCommissionAction(driverId, rate);
     qc.invalidateQueries({ queryKey: ["admin-drivers"] });
     toast.success("Commission updated");
   };
@@ -325,7 +301,7 @@ export function useAdminActions() {
   /** Decline a pending application: removes it and emails the applicant. */
   const declineApplication = async (driverId: string) => {
     try {
-      if (SUPABASE_ENABLED) await declineDriverApplicationAction(driverId);
+      await declineDriverApplicationAction(driverId);
       qc.invalidateQueries({ queryKey: ["admin-drivers"] });
       qc.invalidateQueries({ queryKey: ["admin-kpi"] });
       toast.success("Application declined — the applicant has been emailed");
@@ -338,7 +314,7 @@ export function useAdminActions() {
   /** Email an in-progress applicant a reminder to finish (24h cooldown server-side). */
   const nudgeApplicant = async (userId: string) => {
     try {
-      if (SUPABASE_ENABLED) await nudgeDriverApplicantAction(userId);
+      await nudgeDriverApplicantAction(userId);
       qc.invalidateQueries({ queryKey: ["admin-driver-drafts"] });
       toast.success("Reminder sent");
     } catch (err: unknown) {

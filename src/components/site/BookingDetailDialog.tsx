@@ -21,10 +21,8 @@ import { usePricingConfig } from "@/hooks/use-pricing-config";
 import { useTariffDestinations } from "@/hooks/use-tariff-destinations";
 import { parseStops, routableStops } from "@/lib/stops";
 import { VEHICLE_IMAGES } from "@/lib/vehicles";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
 import { updateBookingLocationAction, getBookingDriverAction, getBookingOtpAction } from "@/lib/actions";
 import { createBalanceCheckoutSessionAction } from "@/lib/payment-actions";
-import { mockUpdateBookingLocation, mockBookingDriver, mockBookingOtp } from "@/lib/mock-db/actions";
 
 type DriverInfo = { name: string | null; phone: string | null; rating: number | string | null; experience_years: number | null };
 
@@ -147,7 +145,7 @@ export function BookingDetailDialog({
   useEffect(() => {
     if (!open || !b?.id || !b?.driver_id) return;
     let cancelled = false;
-    const load = SUPABASE_ENABLED ? getBookingDriverAction(b.id) : mockBookingDriver(b.id);
+    const load = getBookingDriverAction(b.id);
     load.then((info) => { if (!cancelled) setDriverInfo(info); }).catch(() => { if (!cancelled) setDriverInfo(null); });
     return () => { cancelled = true; };
   }, [open, b?.id, b?.driver_id]);
@@ -156,7 +154,7 @@ export function BookingDetailDialog({
   useEffect(() => {
     if (!open || !b?.id) return;
     let cancelled = false;
-    const load = SUPABASE_ENABLED ? getBookingOtpAction(b.id) : mockBookingOtp(b.id);
+    const load = getBookingOtpAction(b.id);
     load.then((code) => { if (!cancelled) setOtp(code); }).catch(() => { if (!cancelled) setOtp(null); });
     return () => { cancelled = true; };
   }, [open, b?.id, b?.status]);
@@ -254,8 +252,7 @@ export function BookingDetailDialog({
         distanceKm,
         durationMin,
       };
-      if (SUPABASE_ENABLED) await updateBookingLocationAction(b.id, payload);
-      else await mockUpdateBookingLocation(b.id, payload);
+      await updateBookingLocationAction(b.id, payload);
       toast.success("Booking updated");
       onUpdated();
       setEditing(false);
