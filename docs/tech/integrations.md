@@ -157,40 +157,6 @@ ADMIN_EMAIL
 
 ---
 
-## 7. NextAuth — Authentication Session Management
-
-| Detail | Value |
-|---|---|
-| **Package** | `next-auth@^5.0.0-beta.31` |
-| **Callback route** | `/api/auth/[...nextauth]` |
-
-**What it does:**
-- Manages user sessions via encrypted HTTP-only cookies
-- Handles Google OAuth callbacks and email/password credential sign-in
-- Mints Supabase RLS JWTs (1-day TTL) embedded in the session
-- Re-reads user roles from `user_roles` table on a 60-second TTL to propagate permission changes without requiring re-login
-
-**Environment variables required:**
-```env
-NEXTAUTH_URL
-NEXTAUTH_SECRET
-```
-
----
-
-## 8. GTAA Tariff (Data, not API)
-
-| Detail | Value |
-|---|---|
-| **Source** | Official GTAA (Greater Toronto Airports Authority) rate card, February 2024 |
-
-**What it does:**
-- The 136 fixed airport tariff destinations (e.g., Barrie $194, Guelph $162) are seeded directly into the `tariff_destinations` table from the official GTAA card
-- No API call is made at runtime — this is static data that lives in the database
-- The tariff data must be manually updated whenever GTAA publishes a new rate card
-
----
-
 ## Summary Table
 
 | Service | Purpose | Dashboard |
@@ -201,5 +167,3 @@ NEXTAUTH_SECRET
 | **Mapbox** | Maps, geocoding, routing | account.mapbox.com |
 | **Resend** | Transactional email | resend.com |
 | **Vercel** | Hosting & deployment | vercel.com |
-| **NextAuth** | Session management | (library, no external dashboard) |
-| **GTAA Tariff** | Airport pricing data | (static data, no API) |
