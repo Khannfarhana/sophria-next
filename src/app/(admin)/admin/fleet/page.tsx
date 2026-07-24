@@ -12,8 +12,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { VEHICLE_CUTOUTS, VEHICLE_LABELS } from "@/lib/vehicles";
 import { useAdminVehicles } from "@/components/admin/admin-data";
 import { updateVehicleAction, createVehicleAction } from "@/lib/actions";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
-import { mockUpdateVehicle, mockCreateVehicle } from "@/lib/mock-db/actions";
 import type { Database } from "@/integrations/supabase/types";
 
 type VehicleType = Database["public"]["Enums"]["vehicle_type"];
@@ -225,12 +223,10 @@ function Fleet() {
     setSaving(true);
     try {
       if (isNew) {
-        if (SUPABASE_ENABLED) await createVehicleAction(payload);
-        else await mockCreateVehicle(payload);
+        await createVehicleAction(payload);
         toast.success(`${payload.name} added to the fleet`);
       } else if (editingId) {
-        if (SUPABASE_ENABLED) await updateVehicleAction(editingId, payload);
-        else await mockUpdateVehicle(editingId, payload);
+        await updateVehicleAction(editingId, payload);
         toast.success(`${payload.name} updated`);
       }
       setEditingId(null);
@@ -244,8 +240,7 @@ function Fleet() {
 
   const toggleActive = async (v: NonNullable<typeof vehicles>[number]) => {
     try {
-      if (SUPABASE_ENABLED) await updateVehicleAction(v.id, { is_active: !v.is_active });
-      else await mockUpdateVehicle(v.id, { is_active: !v.is_active });
+      await updateVehicleAction(v.id, { is_active: !v.is_active });
       toast.success(`${v.name} is now ${v.is_active ? "inactive — hidden from booking" : "active"}`);
       refresh();
     } catch (err) {

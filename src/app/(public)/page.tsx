@@ -7,7 +7,7 @@ import { ArrowRight, Star } from "lucide-react";
 import heroImgDesktop from "@/assets/hero.jpg";
 import heroImgMobile from "@/assets/hero.webp";
 import { VEHICLE_CUTOUTS } from "@/lib/vehicles";
-import { testimonials } from "@/data/data";
+import { testimonials } from "@/data/testimonials";
 import Image from "next/image";
 
 /* Brand colors come from the tokens in globals.css: night / night-panel / night-card / cream / gold */

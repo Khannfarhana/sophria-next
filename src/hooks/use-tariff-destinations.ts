@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useSupabase } from "@/hooks/use-supabase";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
 
 /**
  * The live out-of-town tariff table, for client-side quoting.
@@ -20,7 +19,6 @@ export function useTariffDestinations(): Record<string, number> | null {
 
   const { data } = useQuery({
     queryKey: ["tariff-destinations"],
-    enabled: SUPABASE_ENABLED,
     staleTime: 5 * 60_000, // destinations change rarely — admin edits, not traffic
     queryFn: async (): Promise<Record<string, number> | null> => {
       const { data, error } = await supabase.from("tariff_destinations").select("name, tariff");

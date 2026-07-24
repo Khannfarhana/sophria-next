@@ -13,9 +13,7 @@ import { formatDateTime, pickupInstant } from "@/lib/datetime";
 import { canHoldUntil } from "@/lib/payment-window";
 import { DEFAULT_TIP_RATE, depositSplit, round2, suggestedTip } from "@/lib/pricing";
 import { usePricingConfig } from "@/hooks/use-pricing-config";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
 import { createCheckoutSessionAction } from "@/lib/payment-actions";
-import { mockPayBooking } from "@/lib/mock-db/actions";
 import type { BookingRow } from "@/components/site/BookingDetailDialog";
 
 /**
@@ -29,12 +27,11 @@ export function PaymentRequiredDialog({
   booking,
   open,
   onClose,
-  onPaid,
 }: {
   booking: BookingRow | null;
   open: boolean;
   onClose: () => void;
-  onPaid: () => void;
+  onPaid?: () => void;
 }) {
   const [pending, startTransition] = useTransition();
   // Driver tip: a percentage of the pre-tax fare, or "custom" dollars. Tipping
@@ -73,20 +70,14 @@ export function PaymentRequiredDialog({
     driverRate: pricingConfig.defaultDriverPayoutRate,
   });
   // Degenerate splits can't be deposited; mock mode has no deposit path.
-  const depositAvailable = SUPABASE_ENABLED && split.deposit >= 0.5 && split.balance > 0;
+  const depositAvailable = split.deposit >= 0.5 && split.balance > 0;
   const isDeposit = mode === "deposit" && depositAvailable;
 
   const pay = () =>
     startTransition(async () => {
       try {
-        if (SUPABASE_ENABLED) {
-          const { url } = await createCheckoutSessionAction(b.id, isDeposit ? 0 : tip, isDeposit ? "deposit" : "full");
-          window.location.href = url; // hosted Stripe Checkout
-        } else {
-          await mockPayBooking(b.id, tip);
-          toast.success("Payment recorded");
-          onPaid();
-        }
+        const { url } = await createCheckoutSessionAction(b.id, isDeposit ? 0 : tip, isDeposit ? "deposit" : "full");
+        window.location.href = url; // hosted Stripe Checkout
       } catch (err) {
         toast.error(err instanceof Error ? err.message : "Failed to start payment");
       }

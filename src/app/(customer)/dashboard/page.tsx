@@ -16,8 +16,6 @@ import { useSupabase } from "@/hooks/use-supabase";
 import { StatusBadge } from "@/components/site/StatusBadge";
 import { cancelBookingAction } from "@/lib/actions";
 import { verifyCheckoutSessionAction } from "@/lib/payment-actions";
-import { SUPABASE_ENABLED } from "@/lib/data-source";
-import { mockBookingsForCustomer, mockCancelBooking } from "@/lib/mock-db/actions";
 
 export default function DashboardPage() {
   return (
@@ -48,7 +46,6 @@ function Dashboard() {
     enabled: !!user?.id,
     refetchInterval: 30_000, // driver assignment / status changes appear live
     queryFn: async () => {
-      if (!SUPABASE_ENABLED) return mockBookingsForCustomer(user!.id);
       // Explicit columns — start_otp is not client-readable (column privilege);
       // the detail dialog fetches it via getBookingOtpAction.
       const { data, error } = await supabase
@@ -76,7 +73,7 @@ function Dashboard() {
 
   const cancel = async (id: string) => {
     try {
-      const res = SUPABASE_ENABLED ? await cancelBookingAction(id) : await mockCancelBooking(id);
+      const res = await cancelBookingAction(id);
       // Report what actually happened server-side, not what the dialog
       // predicted — the tier is resolved against the server's clock.
       const refund = Number(res?.refund ?? 0);
@@ -119,7 +116,7 @@ function Dashboard() {
     if (payment !== "success") return;
 
     const sessionId = params.get("session_id");
-    if (SUPABASE_ENABLED && sessionId) {
+    if (sessionId) {
       // Verify server-side so payment lands even if the webhook is slow/absent.
       verifyCheckoutSessionAction(sessionId)
         .then(({ paid }) => {
