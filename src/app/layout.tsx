@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Cormorant_Garamond } from "next/font/google";
 import { Providers } from "./providers";
 import { SITE } from "@/lib/site-config";
@@ -13,8 +13,14 @@ const inter = Inter({
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   variable: "--font-display",
-  weight: ["300", "400", "500"],
+  weight: ["300", "400", "500", "600", "700"],
 });
+
+/* Tints the mobile browser chrome to match the night root, so the edges
+   around the page don't flash white on pull-to-refresh. */
+export const viewport: Viewport = {
+  themeColor: "#0d0d0e",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://sophria.ca"),

@@ -117,7 +117,7 @@ export function DriverReviewDialog({
       : [
           ["Vehicle", [d.vehicle_year, d.vehicle_make, d.vehicle_model].filter(Boolean).join(" ") || "—"],
           ["Vehicle class", d.vehicle_class ?? "—"],
-          ["Limo plate", d.limo_plate ?? "—"],
+          ["Vehicle plate", d.limo_plate ?? "—"],
         ]) as [string, string][]),
     ...(d.referral_name ? ([["Referral", d.referral_name]] as [string, string][]) : []),
     ["Applied", formatDate(d.created_at)],

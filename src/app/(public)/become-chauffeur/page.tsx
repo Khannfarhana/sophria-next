@@ -113,7 +113,14 @@ export default function BecomeChauffeurPage() {
       setAppType(type);
       setStepIdx(idx >= 0 ? idx : 0);
       setForm({ ...emptyForm, ...(draft.form ?? {}) });
-      setDocs(draft.doc_paths ?? {});
+      // Drafts saved before the licence front/back split hold one file under
+      // `drivers_license`; carry it into the front slot so progress survives.
+      const restoredDocs = { ...(draft.doc_paths ?? {}) };
+      if (restoredDocs.drivers_license && !restoredDocs.drivers_license_front) {
+        restoredDocs.drivers_license_front = restoredDocs.drivers_license;
+        delete restoredDocs.drivers_license;
+      }
+      setDocs(restoredDocs);
       if (draft.photo_path) {
         setPhotoPath(draft.photo_path);
         const { data: signed } = await supabase.storage.from("driver-documents").createSignedUrl(draft.photo_path, 3600);
@@ -534,7 +541,7 @@ export default function BecomeChauffeurPage() {
                           {VEHICLE_CLASSES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                         </select>
                       )}
-                      {field("Limousine Plate *", <input className={inputCls} value={form.limoPlate} onChange={(e) => setForm({ ...form, limoPlate: e.target.value.toUpperCase() })} placeholder="e.g. LIMO 123" required />)}
+                      {field("Vehicle Plate *", <input className={inputCls} value={form.limoPlate} onChange={(e) => setForm({ ...form, limoPlate: e.target.value.toUpperCase() })} placeholder="e.g. ABCD 123" required />)}
                       {field("Make *", <input className={inputCls} value={form.vehicleMake} onChange={(e) => setForm({ ...form, vehicleMake: e.target.value })} placeholder="Cadillac" required />)}
                       {field("Model *", <input className={inputCls} value={form.vehicleModel} onChange={(e) => setForm({ ...form, vehicleModel: e.target.value })} placeholder="Escalade" required />)}
                       {field("Year *", <input type="number" min={1980} max={2027} className={inputCls} value={form.vehicleYear} onChange={(e) => setForm({ ...form, vehicleYear: e.target.value })} placeholder="2023" required />)}

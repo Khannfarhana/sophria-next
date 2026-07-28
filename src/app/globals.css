@@ -144,14 +144,27 @@
   * {
     border-color: var(--color-border);
   }
+  /* The root paints NIGHT, not white: overscroll rubber-banding (pull-to-
+     refresh, scroll past the footer) exposes the html background, and a white
+     flash around the dark hero/footer reads as broken (client, 29 Jul). Pages
+     still get their working background from body below. */
+  html {
+    background-color: var(--night);
+    /* Client: no visible scrollbar. Document scrollbar only — inner panels
+       (dialogs, admin tables) keep theirs. */
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar {
+    display: none;
+  }
   html, body {
-    background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
   body {
+    background-color: var(--color-background);
     font-feature-settings: "ss01", "cv11";
   }
   h1, h2, h3, .display {
