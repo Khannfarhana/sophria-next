@@ -51,6 +51,7 @@ export type Database = {
           balance_due: number | null
           balance_paid_at: string | null
           balance_method: string | null
+          balance_payment_id: string | null
           pickup_lat: number | null
           pickup_lng: number | null
           trip_type: string
@@ -108,6 +109,7 @@ export type Database = {
           balance_due?: number | null
           balance_paid_at?: string | null
           balance_method?: string | null
+          balance_payment_id?: string | null
           pickup_lat?: number | null
           pickup_lng?: number | null
           pickup_datetime: string
@@ -165,6 +167,7 @@ export type Database = {
           balance_due?: number | null
           balance_paid_at?: string | null
           balance_method?: string | null
+          balance_payment_id?: string | null
           pickup_lat?: number | null
           pickup_lng?: number | null
           pickup_datetime?: string

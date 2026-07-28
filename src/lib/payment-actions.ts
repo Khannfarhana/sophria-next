@@ -138,7 +138,12 @@ export async function createCheckoutSessionAction(
                 price_data: {
                   currency: "cad",
                   unit_amount: taxCents,
-                  product_data: { name: "HST (13%)", description: "Ontario Harmonized Sales Tax" },
+                  // Labelled from the configured rate — hardcoding 13% made the
+                  // receipt lie the moment the pricing role published another.
+                  product_data: {
+                    name: `HST (${(((await loadPricingConfig()).hstRate) * 100).toFixed(2).replace(/\.?0+$/, "")}%)`,
+                    description: "Ontario Harmonized Sales Tax",
+                  },
                 },
               },
             ]

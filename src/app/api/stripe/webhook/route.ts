@@ -1,6 +1,6 @@
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
-import { settleCheckoutSession, releaseAuthorizedBooking } from "@/lib/payments";
+import { settleCheckoutSession, releaseAuthorizedBooking, recordExternalRefund, recordDispute } from "@/lib/payments";
 
 // Raw-body signature verification needs the Node runtime.
 export const runtime = "nodejs";
@@ -76,6 +76,25 @@ export async function POST(request: Request) {
       await releaseAuthorizedBooking(bookingId, pi.id);
       break;
     }
+
+    // A refund issued by a human in the Stripe dashboard, rather than through
+    // the app's cancel flow. Nothing used to listen for this, so the money went
+    // back while the booking still read 'paid' — invisible to every admin
+    // screen. Our own refunds fire this too and are correctly ignored
+    // (recordExternalRefund skips an amount already recorded).
+    case "charge.refunded": {
+      await recordExternalRefund(event.data.object as Stripe.Charge);
+      break;
+    }
+
+    // Chargeback. The funds are clawed back regardless of what we do here; the
+    // booking must stop claiming to be funded and an admin has to be told
+    // while there is still time to submit evidence.
+    case "charge.dispute.created": {
+      await recordDispute(event.data.object as Stripe.Dispute);
+      break;
+    }
+
     default:
       break;
   }

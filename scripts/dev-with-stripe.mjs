@@ -22,10 +22,15 @@ const next = spawn(nextBin, ["dev", ...process.argv.slice(2)], { stdio: "inherit
 
 let stripe = null;
 if (stripeKey) {
+  // The key goes in the child's ENVIRONMENT, never in argv: command-line
+  // arguments are world-readable in `ps aux` and land in shell history and CI
+  // logs. Harmless with a test key, and exactly how an sk_live key would leak
+  // the day someone points .env.local at production. The stripe CLI reads
+  // STRIPE_API_KEY on its own.
   stripe = spawn(
     "stripe",
-    ["listen", "--api-key", stripeKey, "--forward-to", "localhost:3000/api/stripe/webhook"],
-    { stdio: ["ignore", "inherit", "inherit"] },
+    ["listen", "--forward-to", "localhost:3000/api/stripe/webhook"],
+    { stdio: ["ignore", "inherit", "inherit"], env: { ...process.env, STRIPE_API_KEY: stripeKey } },
   );
   stripe.on("error", () => {
     console.warn("[dev] stripe CLI not found — webhooks won't be forwarded (payments still work via the redirect path)");
