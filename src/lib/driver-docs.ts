@@ -33,9 +33,14 @@ export interface DriverDoc {
 /** Documents that vouch for the driver — required for BOTH application types. */
 export const PERSON_DOCS: DriverDoc[] = [
   {
-    key: "drivers_license",
-    label: "Driver's Licence",
-    hint: "Valid Ontario G licence, front and back",
+    key: "drivers_license_front",
+    label: "Driver's Licence (Front)",
+    hint: "Valid Ontario G licence — front side",
+  },
+  {
+    key: "drivers_license_back",
+    label: "Driver's Licence (Back)",
+    hint: "Back side of the same licence",
   },
   {
     key: "vehicle_for_hire_licence",
@@ -75,7 +80,7 @@ export const VEHICLE_DOCS: DriverDoc[] = [
 
 /** The four vehicle angles. The front shot must show the limo plate. */
 export const VEHICLE_PHOTOS: DriverDoc[] = [
-  { key: "vehicle_photo_front", label: "Front", hint: "Limo plate must be clearly visible" },
+  { key: "vehicle_photo_front", label: "Front", hint: "Vehicle plate must be clearly visible" },
   { key: "vehicle_photo_rear", label: "Rear", hint: "Full rear of the vehicle" },
   { key: "vehicle_photo_left", label: "Left side", hint: "Full driver's side" },
   { key: "vehicle_photo_right", label: "Right side", hint: "Full passenger's side" },
@@ -104,6 +109,8 @@ const LEGACY_DOC_LABELS: Record<string, string> = {
   license_doc: "Driver's Licence (legacy)",
   background: "Background Check Consent (legacy)",
   insurance: "Insurance (legacy)",
+  // Single-slot licence key used before the front/back split (28 Jul).
+  drivers_license: "Driver's Licence",
 };
 
 /** Display label for any doc_type, including rows written before this list existed. */

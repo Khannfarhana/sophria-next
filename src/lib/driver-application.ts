@@ -112,7 +112,7 @@ const vehicleFields = {
     .int()
     .min(1980, "Enter a valid vehicle year")
     .max(CURRENT_YEAR + 1, "Enter a valid vehicle year"),
-  limoPlate: z.string().trim().min(2, "Limousine plate is required").max(20),
+  limoPlate: z.string().trim().min(2, "Vehicle plate is required").max(20),
 };
 
 const fleetDriverSchema = z.object({

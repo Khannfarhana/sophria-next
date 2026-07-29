@@ -289,6 +289,92 @@ export async function releaseAuthorizedBooking(bookingId: string, paymentIntentI
 }
 
 /**
+ * Record a refund that was issued OUTSIDE the app — i.e. by a human in the
+ * Stripe dashboard rather than through cancelBookingAction.
+ *
+ * The in-app cancel path calls refundBookingPayment, which writes the booking
+ * itself, so this is not that case: it is the dashboard refund, which used to
+ * reach nothing at all. The booking kept saying 'paid' while Stripe had given
+ * the money back — admin screens, driver payouts and the cancellation quote all
+ * read a number that was no longer true.
+ *
+ * Deliberately tolerant about which booking columns move: a partial refund
+ * leaves the ride sold and only records the amount, while a full refund flips
+ * payment_status. Skips bookings whose refund we already recorded, so the
+ * webhook firing after our own refund is a no-op.
+ */
+export async function recordExternalRefund(charge: Stripe.Charge): Promise<void> {
+  const bookingId = charge.metadata?.booking_id
+    ?? (typeof charge.payment_intent === "string" ? null : charge.payment_intent?.metadata?.booking_id)
+    ?? null;
+  const paymentIntentId = typeof charge.payment_intent === "string" ? charge.payment_intent : charge.payment_intent?.id ?? null;
+
+  const admin = svc();
+  // metadata is the fast path; fall back to the intent we stored at settlement
+  // so a refund on a charge with no metadata still finds its booking.
+  let id = bookingId;
+  if (!id && paymentIntentId) {
+    const { data } = await admin.from("bookings").select("id").eq("stripe_payment_id", paymentIntentId).limit(1);
+    id = data?.[0]?.id ?? null;
+  }
+  if (!id) return;
+
+  const refundedTotal = (charge.amount_refunded ?? 0) / 100;
+  if (refundedTotal <= 0) return;
+
+  const { data: bk } = await admin
+    .from("bookings")
+    .select("refund_amount, payment_status")
+    .eq("id", id)
+    .single();
+  if (!bk) return;
+  // Our own refund path already wrote this amount — nothing to add.
+  if (Number(bk.refund_amount ?? 0) >= refundedTotal) return;
+
+  const fullyRefunded = charge.refunded === true;
+  const { error } = await admin
+    .from("bookings")
+    .update({
+      refund_amount: refundedTotal,
+      ...(fullyRefunded ? { payment_status: "refunded" as const } : {}),
+    })
+    .eq("id", id);
+  if (error) throw new Error(`recordExternalRefund(${id}): ${error.message}`);
+
+  console.warn(
+    `[payments] refund issued outside the app for booking ${id}: $${refundedTotal.toFixed(2)}${fullyRefunded ? " (full)" : " (partial)"}`,
+  );
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+}
+
+/**
+ * A chargeback. The money is gone and Stripe has also taken a dispute fee; the
+ * ride may still be scheduled. Nothing here can win the dispute — the point is
+ * that an admin finds out, and that the booking stops claiming to be funded.
+ */
+export async function recordDispute(dispute: Stripe.Dispute): Promise<void> {
+  const paymentIntentId = typeof dispute.payment_intent === "string" ? dispute.payment_intent : dispute.payment_intent?.id ?? null;
+  if (!paymentIntentId) return;
+  const admin = svc();
+  const { data } = await admin.from("bookings").select("id").eq("stripe_payment_id", paymentIntentId).limit(1);
+  const id = data?.[0]?.id;
+  if (!id) return;
+
+  const amount = (dispute.amount ?? 0) / 100;
+  console.error(`[payments] DISPUTE opened on booking ${id} ($${amount.toFixed(2)}, ${dispute.reason ?? "no reason given"})`);
+  await admin.from("bookings").update({ payment_status: "failed" as const }).eq("id", id).eq("payment_status", "paid");
+  after(() =>
+    notifyDuplicatePaymentRefunded(
+      id,
+      `A payment dispute (chargeback) was opened for $${amount.toFixed(2)} — reason: ${dispute.reason ?? "unspecified"}. ` +
+        `The booking has been flagged as unfunded. Respond in the Stripe dashboard before the evidence deadline.`,
+    ),
+  );
+  revalidatePath("/admin");
+}
+
+/**
  * Idempotent "payment landed" write, shared by the Stripe webhook and
  * verifyCheckoutSessionAction — whichever runs first wins; the loser is a
  * no-op. The conditional update on payment_status='pending' is the
@@ -381,13 +467,16 @@ async function reconcileOrphanCharge(bookingId: string, paymentIntentId: string,
     // legitimate payment.
     const { data: bk } = await admin
       .from("bookings")
-      .select("stripe_payment_id, balance_method")
+      .select("stripe_payment_id, balance_method, balance_payment_id")
       .eq("id", bookingId)
       .single();
     if (bk?.stripe_payment_id === paymentIntentId) return; // same payment, settled twice
-    // Balance twin: the claim doesn't store the balance intent, but a cash
-    // double-collection — the case this exists for — always shows 'cash' here.
-    if (kind === "balance" && bk?.balance_method === "online") return;
+    // Balance twin, tested EXACTLY against the intent recorded on the claim.
+    // This used to read `balance_method === "online"`, which is true of any
+    // settled online balance — so a genuine SECOND online balance charge (two
+    // checkout sessions minted with different tips, both paid) was treated as a
+    // benign twin and silently kept: no refund, no ledger row, no alert.
+    if (kind === "balance" && bk?.balance_payment_id === paymentIntentId) return;
 
     const { data } = await admin.from("payments").select("id").eq("stripe_id", paymentIntentId).limit(1);
     if (data && data.length > 0) return; // recorded in the ledger — nothing owed
@@ -419,6 +508,45 @@ async function reconcileOrphanCharge(bookingId: string, paymentIntentId: string,
       ),
     );
   }
+}
+
+/**
+ * Refuse a session that is no longer worth what the booking costs.
+ *
+ * A hosted session stays payable for 24h, and the fare can legitimately move
+ * while it sits open — the admin corrects it, or the customer re-routes the
+ * trip. Both of those paths now expire open sessions, but expiry is
+ * best-effort: it runs in after(), swallows its errors, and has to page
+ * account-wide because Stripe cannot filter sessions by metadata. So it can
+ * lose the race, and before this check nothing downstream compared the money
+ * that actually arrived against the money owed:
+ *
+ *   route a 3 km trip -> open checkout at $50 -> don't pay -> re-route to
+ *   400 km ($500) -> pay the still-live $50 session -> booking reads $500 and
+ *   'paid', with $50 collected. driver_payout then snapshots off $500 and a
+ *   later cancellation refunds more than was ever charged.
+ *
+ * Compares against the SAME arithmetic createCheckoutSessionAction used, so a
+ * matching session always passes: fare_estimate already includes the airport
+ * fee, HST rides on top, and the tip is server-written session metadata.
+ * Returns null when it matches, or the mismatch for the caller to act on.
+ */
+async function checkoutAmountMismatch(
+  checkout: Stripe.Checkout.Session,
+  bookingId: string,
+): Promise<{ expectedCents: number; paidCents: number } | null> {
+  const { data: bk } = await svc()
+    .from("bookings")
+    .select("fare_estimate, tax_amount")
+    .eq("id", bookingId)
+    .single();
+  if (!bk) return null; // not ours to judge; other guards handle a missing row
+
+  const tipCents = Math.max(0, Number(checkout.metadata?.tip_cents ?? 0) || 0);
+  const expectedCents =
+    Math.round(Number(bk.fare_estimate) * 100) + Math.round(Number(bk.tax_amount ?? 0) * 100) + tipCents;
+  const paidCents = Number(checkout.amount_total ?? 0);
+  return paidCents === expectedCents ? null : { expectedCents, paidCents };
 }
 
 export async function settleCheckoutSession(
@@ -459,6 +587,43 @@ export async function settleCheckoutSession(
       if (r.alreadyPaid) await reconcileOrphanCharge(bookingId, paymentIntentId ?? checkout.id, "balance");
     }
     return { paid: true, held: false };
+  }
+
+  // Full-fare leg only: deposit/balance amounts are derived from their own
+  // columns and are settled above.
+  const mismatch = await checkoutAmountMismatch(checkout, bookingId);
+  if (mismatch) {
+    const owed = (mismatch.expectedCents / 100).toFixed(2);
+    const got = (mismatch.paidCents / 100).toFixed(2);
+    console.error(
+      `[payments] REFUSING to settle booking ${bookingId}: session paid $${got} but the booking now costs $${owed} (stale checkout session)`,
+    );
+    // Give the money back rather than sitting on a payment we won't honour —
+    // a hold is cancelled, a completed charge refunded — then tell an admin so
+    // the customer can be sent a fresh payment request.
+    if (paymentIntentId) {
+      try {
+        const intent = await getStripe().paymentIntents.retrieve(paymentIntentId);
+        if (intent.status === "requires_capture") {
+          await getStripe().paymentIntents.cancel(paymentIntentId);
+        } else if (intent.status === "succeeded") {
+          await getStripe().refunds.create(
+            { payment_intent: paymentIntentId, reason: "duplicate", metadata: { booking_id: bookingId, reason: "stale_amount" } },
+            { idempotencyKey: `stale:${paymentIntentId}` },
+          );
+        }
+      } catch (err) {
+        console.error(`[payments] could not reverse stale payment ${paymentIntentId} on ${bookingId}:`, err);
+      }
+    }
+    after(() =>
+      notifyDuplicatePaymentRefunded(
+        bookingId,
+        `A checkout session for $${got} was paid after this booking's fare changed to $${owed}. ` +
+          `It was NOT applied and has been reversed — re-send the payment request.`,
+      ),
+    );
+    return { paid: false };
   }
 
   if (paymentIntentId) {
@@ -567,6 +732,11 @@ export async function markBookingBalancePaid(opts: {
     .update({
       balance_paid_at: new Date().toISOString(),
       balance_method: "online",
+      // Recorded in the SAME statement as the claim so reconcileOrphanCharge
+      // can tell "this exact payment settled twice" from "a second, different
+      // payment arrived" without depending on the ledger insert below having
+      // landed yet.
+      balance_payment_id: opts.paymentIntentId,
       // A deposit checkout has no tip step; the balance payment is where an
       // online tip for a deposit booking arrives.
       ...(tip > 0 ? { tip } : {}),

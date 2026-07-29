@@ -69,10 +69,15 @@ export default function Home() {
             <Eyebrow dark className="mb-6 text-white/70">Toronto · Est. 2018</Eyebrow>
           </div>
           {/* The client asked three times for the full name in bold here
-              rather than just "SophRia". */}
-          <h1 className="max-w-3xl text-5xl leading-[1.05] md:text-7xl animate-rise delay-100">
-            <span className="font-semibold">SophRia</span> <br />
-            <span className="font-semibold text-gold-soft">Limousine Services.</span>
+              rather than just "SophRia" — then (28 Jul) for "SophRia" to
+              dominate: bold, spanning ~80–85% of a phone screen. 26vw is what
+              the word measures out to at that coverage in Cormorant; the clamp
+              keeps it from going subatomic on watches or billboard on desktop. */}
+          <h1 className="max-w-3xl animate-rise delay-100">
+            <span className="block text-[clamp(3.5rem,26vw,7rem)] font-bold leading-none">SophRia</span>
+            <span className="mt-1 block whitespace-nowrap text-[clamp(2.25rem,10.5vw,4.5rem)] font-semibold leading-[1.05] text-gold-soft">
+              Limousine Services.
+            </span>
           </h1>
           <p className="mt-6 max-w-xl text-base text-white/80 md:text-lg animate-rise delay-200">
             Reserve a chauffeur in under a minute, available 24/7 across the Greater Toronto Area, Niagara and Toronto

@@ -1,19 +1,33 @@
+import type { CSSProperties } from "react";
 import { SITE } from "@/lib/site-config";
 
 /**
- * The SophRia wordmark.
+ * The SophRia brand mark: the SR monogram in place of the "SophRia" text
+ * (client, 28 Jul), with "Limousine Services" alongside when `full`.
  *
- * The client asked three times (14 Jul) for the brand to read "SophRia
- * Limousine Services" in bold rather than just "SophRia", and to use the logo
- * "if it looks good". THERE IS NO LOGO ASSET IN THE REPO — public/ contains only
- * the untouched Next.js starter SVGs, and the favicon is an inline data-URI
- * letter "S". Once the client supplies the file, drop it in public/ and render
- * it in the slot marked below; nothing else needs to move.
+ * The monogram asset is an alpha-mask PNG (transparent background, opaque
+ * glyphs) painted via CSS mask with `currentColor`, so it inherits whatever
+ * text colour its context sets — white on the dark navbar, foreground once
+ * scrolled onto a light page — including the colour transitions, with a single
+ * asset and no per-context variants. Both prefixed and unprefixed mask
+ * properties are set; older iOS Safari only honours -webkit-mask.
  *
  * `full` renders the complete name. The developer's concern on the call was
  * that it's too long for the navbar, which is fair at small widths — so the
  * "Limousine Services" half is hidden below `sm` there rather than dropped.
  */
+
+/** 722×349 px source — keep the rendered box on the same ~2.07:1 ratio. */
+const MONOGRAM_MASK: CSSProperties = {
+  maskImage: "url(/brand/sr-monogram.png)",
+  WebkitMaskImage: "url(/brand/sr-monogram.png)",
+  maskSize: "contain",
+  WebkitMaskSize: "contain",
+  maskRepeat: "no-repeat",
+  WebkitMaskRepeat: "no-repeat",
+  maskPosition: "center",
+  WebkitMaskPosition: "center",
+};
 export function BrandMark({
   full = false,
   className = "",
@@ -26,9 +40,9 @@ export function BrandMark({
   subClassName?: string;
 }) {
   return (
-    <span className={`inline-flex items-baseline gap-2 ${className}`}>
-      {/* Logo slot — drop <Image src="/logo.svg" … /> here when the asset lands. */}
-      <span className="font-display font-semibold tracking-wide">{SITE.name}</span>
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      <span aria-hidden className="inline-block h-[1.1em] w-[2.28em] bg-current" style={MONOGRAM_MASK} />
+      <span className="sr-only">{SITE.name}</span>
       {full && (
         <span className={`font-display font-semibold tracking-wide ${subClassName}`}>
           Limousine Services

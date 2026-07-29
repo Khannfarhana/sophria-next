@@ -11,7 +11,6 @@ import type { Session } from "next-auth";
 import {
   priceBreakdown,
   round2,
-  HST_RATE,
   DEFAULT_DRIVER_PAYOUT_RATE,
   driverPayoutBase,
   type FareBreakdown,
@@ -211,7 +210,11 @@ export async function createBookingAction(data: {
   stops?: unknown;
 }) {
   const session = await requireSession();
-  const supabase = getSupabaseServerClient(session);
+  // Service role, not the caller's JWT: `authenticated` no longer holds INSERT
+  // on bookings (20260729000000). Clients could otherwise POST a row straight
+  // to PostgREST with a $0.01 fare already marked paid. customer_id is pinned
+  // to the session below, so ownership is unchanged.
+  const supabase = getServiceClient();
   const userId = session.user.id;
 
   // The picker's `min` is a hint, not a control — this is a public endpoint.
@@ -440,6 +443,14 @@ export async function updateBookingLocationAction(
     .eq("id", bookingId);
 
   if (error) throw new Error(error.message);
+
+  // Kill any checkout session opened at the OLD fare, exactly as the admin
+  // fare path does. Without this the customer could route a 3 km trip, open
+  // checkout at $50, leave it unpaid, re-route back to 400 km ($500), then pay
+  // the still-live $50 session — a hosted session stays payable for 24h and
+  // settlement would accept it. settleCheckoutSession also re-checks the amount
+  // now, so this is the first of two independent guards.
+  after(() => expireOpenCheckoutSessions(bookingId));
 
   revalidatePath("/dashboard");
   return { success: true, fare: pricing.breakdown.subtotal };
@@ -900,8 +911,10 @@ export async function submitDriverApplicationAction(data: {
 }
 
 export async function updateBookingFareAction(bookingId: string, fare: number, reason: string) {
-  const session = await requireSession("admin");
-  const supabase = getSupabaseServerClient(session);
+  await requireSession("admin");
+  // Service role since 20260729000000 revoked UPDATE on bookings from
+  // `authenticated`; the admin role is already proven above.
+  const supabase = getServiceClient();
 
   const newFare = Math.round(Number(fare) * 100) / 100;
   if (!Number.isFinite(newFare) || newFare <= 0) {
@@ -936,7 +949,11 @@ export async function updateBookingFareAction(bookingId: string, fare: number, r
       base_fare: newFare,
       markup_amount: 0,
       airport_fee: 0,
-      tax_amount: round2(newFare * HST_RATE),
+      // The CONFIGURED rate, not the hardcoded HST_RATE constant: the pricing
+      // role can publish a different hst_rate, and every other quote path reads
+      // it from the config. Using the constant here taxed admin-overridden
+      // fares at 13% while the receipt line said whatever was configured.
+      tax_amount: round2(newFare * (await loadPricingConfig()).hstRate),
       previous_fare: oldFare,
       fare_change_reason: reason.trim(),
     })
@@ -968,8 +985,8 @@ export async function updateBookingFareAction(bookingId: string, fare: number, r
 }
 
 export async function confirmBookingAction(bookingId: string) {
-  const session = await requireSession("admin");
-  const supabase = getSupabaseServerClient(session);
+  await requireSession("admin");
+  const supabase = getServiceClient();
 
   // Guarded update: only a pending booking can be confirmed (prevents
   // double-confirm/double-email and confirming a cancelled booking).
@@ -993,8 +1010,8 @@ export async function confirmBookingAction(bookingId: string) {
 }
 
 export async function rejectBookingAction(bookingId: string, reason: string, notes: string | null) {
-  const session = await requireSession("admin");
-  const supabase = getSupabaseServerClient(session);
+  await requireSession("admin");
+  const supabase = getServiceClient();
 
   // Guarded like confirm — but on MONEY, not just status. Rejection is the
   // "we never took this job" exit and has no refund path, so it must only be
@@ -1034,8 +1051,8 @@ export async function assignDriverAction(
   driverId: string,
   payoutOverride?: number | null,
 ) {
-  const session = await requireSession("admin");
-  const supabase = getSupabaseServerClient(session);
+  await requireSession("admin");
+  const supabase = getServiceClient();
 
   // Snapshot the payout for THIS ride: the admin can override it at assign
   // time; otherwise it defaults to fare × the driver's commission rate. Safe
@@ -1127,7 +1144,11 @@ export async function setDriverCommissionAction(driverId: string, rate: number) 
 
 export async function acceptRideAction(rideId: string) {
   const session = await requireSession("driver");
-  const supabase = getSupabaseServerClient(session);
+  // Service role since 20260729000000 revoked UPDATE on bookings from
+  // `authenticated`. Authorization is unchanged and still enforced here: the
+  // caller must hold the driver role, and the update below is pinned to the
+  // driver row resolved from THEIR user_id.
+  const supabase = getServiceClient();
 
   // Resolve the caller's own driver row so the update can be pinned to it.
   // requireSession("driver") proves the caller IS a driver, not that they are
@@ -1211,7 +1232,9 @@ export async function startRideAction(rideId: string, otp: string) {
 
 export async function completeRideAction(rideId: string) {
   const session = await requireSession("driver");
-  const supabase = getSupabaseServerClient(session);
+  // Service role (see acceptRideAction). The driver_id + status predicates on
+  // the update below remain the authorization boundary.
+  const supabase = getServiceClient();
   const userId = session.user.id;
 
   // Retrieve driver ID
