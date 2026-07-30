@@ -30,7 +30,9 @@ export default function OpengraphImage() {
             marginBottom: 28,
           }}
         >
-          Toronto · Est. 2018
+          {/* Single child: Satori requires an explicit display on any element
+              with more than one child, and text + expression counts as two. */}
+          {`Toronto · Est. ${SITE.established}`}
         </div>
         <div style={{ display: "flex", fontSize: 96, fontWeight: 400 }}>
           <span>SophRia</span>

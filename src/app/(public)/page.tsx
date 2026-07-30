@@ -7,6 +7,7 @@ import { ArrowRight, Star } from "lucide-react";
 import heroImgDesktop from "@/assets/hero.jpg";
 import heroImgMobile from "@/assets/hero.webp";
 import { VEHICLE_CUTOUTS } from "@/lib/vehicles";
+import { SITE } from "@/lib/site-config";
 import { testimonials } from "@/data/testimonials";
 import Image from "next/image";
 
@@ -66,7 +67,7 @@ export default function Home() {
 
         <div className="relative mx-auto flex max-w-7xl flex-col justify-start px-6 pb-20 pt-44 md:min-h-screen md:justify-end md:pt-32 md:pb-24">
           <div className="animate-rise">
-            <Eyebrow dark className="mb-6 text-white/70">Toronto · Est. 2018</Eyebrow>
+            <Eyebrow dark className="mb-6 text-white/70">Toronto · Est. {SITE.established}</Eyebrow>
           </div>
           {/* The client asked three times for the full name in bold here
               rather than just "SophRia" — then (28 Jul) for "SophRia" to
