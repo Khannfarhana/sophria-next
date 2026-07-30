@@ -9,9 +9,7 @@ const REDUCED_HOLD_MS = 900;
 const FADE_MS = 700;
 
 /**
- * Branded intro loader: the limousine draws itself in silver line-art over
- * night black, the serif wordmark rises beneath it, then the overlay fades to
- * reveal the page. Plays once per browser session.
+ * Branded text-only intro over night black. Plays once per browser session.
  */
 export function SplashLoader() {
   const [visible, setVisible] = useState(false);
@@ -54,55 +52,15 @@ export function SplashLoader() {
         exiting ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
-      {/* Faint gold ambience, same motif as the page heroes */}
+      {/* Faint gold ambience, same motif as the page heroes. */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_55%_at_50%_38%,rgba(201,167,106,0.10),transparent_65%)]" />
 
-      <svg
-        viewBox="0 0 640 220"
-        fill="none"
-        className="relative w-[min(80vw,520px)]"
-      >
-        <defs>
-          <linearGradient id="splash-silver" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fafafa" />
-            <stop offset="1" stopColor="#77777c" />
-          </linearGradient>
-        </defs>
-        <g
-          stroke="url(#splash-silver)"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {/* Stretch-limousine silhouette */}
-          <path
-            className="splash-draw"
-            pathLength={1}
-            d="M28 170 H96 A30 30 0 0 1 156 170 H468 A30 30 0 0 1 528 170 H600
-               C610 170 616 164 614 156 L610 148 C606 138 596 132 580 128
-               L490 118 C478 104 462 96 440 94 L220 94 C200 94 186 98 172 106
-               L128 132 C96 136 64 140 48 144 C34 148 28 156 28 164 Z"
-          />
-          <circle className="splash-draw delay-300" pathLength={1} cx="126" cy="170" r="19" />
-          <circle className="splash-draw delay-400" pathLength={1} cx="498" cy="170" r="19" />
-          {/* Beltline + door seams */}
-          <g strokeWidth="2" opacity="0.55">
-            <path className="splash-draw delay-500" pathLength={1} d="M186 112 H462" />
-            <path className="splash-draw delay-500" pathLength={1} d="M262 94 V112 M338 94 V112 M414 94 V112" />
-          </g>
-        </g>
-      </svg>
-
-      <div className="relative mt-2 text-center">
-        <div className="animate-rise delay-400 font-display text-4xl tracking-wide text-white md:text-5xl">
-          Soph<span className="text-gold-soft">Ria</span>
+      <div className="relative text-center">
+        <div className="splash-wordmark font-display text-5xl font-semibold leading-none text-white md:text-7xl">
+          Soph<span className="splash-wordmark-accent">Ria</span>
         </div>
-        <div className="animate-rise delay-600 mt-4 flex items-center justify-center gap-4">
-          <span className="h-px w-10 bg-gold/60 md:w-16" />
-          <span className="text-[0.65rem] uppercase tracking-[0.45em] text-white/75 md:text-xs">
-            Limousine Services
-          </span>
-          <span className="h-px w-10 bg-gold/60 md:w-16" />
+        <div className="splash-tagline mt-5 text-[0.65rem] uppercase tracking-[0.45em] text-white/60 md:text-xs">
+          Limousine Services
         </div>
       </div>
     </div>

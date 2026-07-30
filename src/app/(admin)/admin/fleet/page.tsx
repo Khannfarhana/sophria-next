@@ -1,17 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import Image from "next/image";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Users, Luggage, Plus, Pencil, X } from "lucide-react";
+import { Users, Luggage, Plus, Pencil, X, Camera, Info, Upload, ImageIcon, Trash2, Star } from "lucide-react";
 import { ProtectedRoute } from "@/components/site/ProtectedRoute";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { inputDark, btnPrimary, btnGhost } from "@/components/admin/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { VEHICLE_CUTOUTS, VEHICLE_LABELS } from "@/lib/vehicles";
 import { useAdminVehicles } from "@/components/admin/admin-data";
-import { updateVehicleAction, createVehicleAction } from "@/lib/actions";
+import { updateVehicleAction, createVehicleAction, uploadVehicleImageAction } from "@/lib/actions";
 import type { Database } from "@/integrations/supabase/types";
 
 type VehicleType = Database["public"]["Enums"]["vehicle_type"];
@@ -33,6 +33,8 @@ interface VehicleForm {
   /** The actual vehicles offered in this class ("Cadillac LYRIQ", "Lexus ES"). */
   models: string[];
   amenities: string[];
+  /** Custom photo URL — null means use the default cutout. */
+  image_url: string | null;
 }
 
 const EMPTY_FORM: VehicleForm = {
@@ -48,6 +50,7 @@ const EMPTY_FORM: VehicleForm = {
   description: "",
   models: [],
   amenities: [],
+  image_url: null,
 };
 
 /** Split a stored model line ("Cadillac LYRIQ / Lexus ES") into chips. */
@@ -123,6 +126,133 @@ function ChipListInput({
   );
 }
 
+/** Drag-and-drop / click-to-upload zone for a vehicle photo. */
+function ImageUploadZone({
+  currentUrl,
+  fallbackSrc,
+  onUploaded,
+  onClear,
+}: {
+  currentUrl: string | null;
+  fallbackSrc: string | import("next/dist/shared/lib/get-img-props").StaticImport;
+  onUploaded: (url: string) => void;
+  onClear: () => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [showTip, setShowTip] = useState(false);
+
+  const handleFile = useCallback(async (file: File) => {
+    const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+    if (!allowed.includes(file.type)) { toast.error("Only PNG, JPEG, or WebP allowed."); return; }
+    if (file.size > 8 * 1024 * 1024) { toast.error("Image must be under 8 MB."); return; }
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const url = await uploadVehicleImageAction(fd);
+      onUploaded(url);
+      toast.success("Photo uploaded");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }, [onUploaded]);
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center gap-2">
+        <span className="text-xs font-medium uppercase tracking-wider text-white/60">Vehicle Photo</span>
+        {/* Info tooltip */}
+        <div className="relative">
+          <button
+            type="button"
+            onMouseEnter={() => setShowTip(true)}
+            onMouseLeave={() => setShowTip(false)}
+            onFocus={() => setShowTip(true)}
+            onBlur={() => setShowTip(false)}
+            className="flex cursor-default items-center text-white/30 transition hover:text-gold-soft"
+            aria-label="Photo tips"
+          >
+            <Info className="h-3.5 w-3.5" />
+          </button>
+          {showTip && (
+            <div className="absolute left-6 top-0 z-50 w-64 rounded-sm border border-white/15 bg-[#1a1a1e] p-3 text-[11px] leading-relaxed text-white/70 shadow-xl">
+              <p className="mb-1 font-medium text-white">Best results with PNG cutouts</p>
+              Background-removed PNGs display best — the vehicle will float over the gold gradient stage on fleet and booking cards. Tools like <span className="text-gold-soft">remove.bg</span> or Photoshop&apos;s &ldquo;Remove Background&rdquo; work well.
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="flex gap-4">
+        {/* Current preview */}
+        <div className="relative flex h-24 w-40 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-white/10 bg-night">
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_55%_at_50%_62%,rgba(201,167,106,0.12),transparent_70%)]" />
+          <Image
+            src={currentUrl ?? fallbackSrc}
+            alt="Vehicle preview"
+            fill={!!currentUrl}
+            sizes="160px"
+            className={currentUrl ? "object-contain p-2" : "relative max-h-full w-auto max-w-[80%] object-contain opacity-60"}
+            unoptimized={!!currentUrl}
+          />
+          {currentUrl && (
+            <span className="absolute bottom-1 right-1 rounded-full bg-gold/80 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-black">
+              Custom
+            </span>
+          )}
+        </div>
+
+        {/* Drop zone */}
+        <div
+          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
+          onClick={() => inputRef.current?.click()}
+          className={`flex flex-1 cursor-pointer flex-col items-center justify-center gap-2 rounded-sm border-2 border-dashed p-4 text-center transition ${
+            dragOver ? "border-gold bg-gold/5" : "border-white/15 hover:border-white/30 hover:bg-white/[0.02]"
+          } ${uploading ? "pointer-events-none opacity-60" : ""}`}
+        >
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="sr-only"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; }}
+          />
+          {uploading ? (
+            <>
+              <Upload className="h-5 w-5 animate-pulse text-gold" />
+              <span className="text-xs text-white/50">Uploading…</span>
+            </>
+          ) : (
+            <>
+              <ImageIcon className="h-5 w-5 text-white/30" />
+              <span className="text-xs text-white/50">
+                Drop image or <span className="text-white/70 underline underline-offset-2">click to upload</span>
+              </span>
+              <span className="text-[10px] text-white/30">PNG · JPG · WebP · max 8 MB</span>
+            </>
+          )}
+        </div>
+      </div>
+
+      {currentUrl && (
+        <button
+          type="button"
+          onClick={onClear}
+          className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-white/40 transition hover:text-red-400"
+        >
+          <Trash2 className="h-3 w-3" /> Remove custom photo (revert to default)
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function AdminFleetPage() {
   return (
     <ProtectedRoute role="admin">
@@ -161,6 +291,7 @@ function Fleet() {
       description: v.description ?? "",
       models: parseModelLine(features[0]),
       amenities: features.slice(1),
+      image_url: v.image_url ?? null,
     });
     setEditingId(v.id);
   };
@@ -209,6 +340,7 @@ function Fleet() {
       luggage,
       description: form.description.trim() || null,
       features,
+      image_url: form.image_url ?? null,
     };
   };
 
@@ -248,6 +380,23 @@ function Fleet() {
     }
   };
 
+  const toggleFeatured = async (v: NonNullable<typeof vehicles>[number]) => {
+    const featuredCount = (vehicles ?? []).filter((x) => x.is_featured).length;
+    if (!v.is_featured && featuredCount >= 3) {
+      toast.error("Only 3 vehicles can be featured at a time — unfeature one first.");
+      return;
+    }
+    try {
+      await updateVehicleAction(v.id, { is_featured: !v.is_featured });
+      toast.success(v.is_featured ? `${v.name} removed from homepage` : `${v.name} will now appear on the homepage`);
+      refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not update vehicle");
+    }
+  };
+
+  const featuredCount = (vehicles ?? []).filter((v) => v.is_featured).length;
+
   return (
     <AdminShell
       title="Fleet"
@@ -258,20 +407,62 @@ function Fleet() {
         </button>
       }
     >
+      {/* Featured counter hint */}
+      <div className="mb-4 flex items-center gap-2 rounded-sm border border-white/10 bg-white/[0.03] px-4 py-3">
+        <Star className={`h-4 w-4 shrink-0 ${featuredCount > 0 ? "fill-gold text-gold" : "text-white/30"}`} />
+        <p className="text-xs text-white/60">
+          <span className="font-medium text-white">{featuredCount}/3</span> vehicles featured on the homepage —{" "}
+          click the <Star className="inline h-3 w-3 fill-gold text-gold" /> star on any card to feature or unfeature it.
+        </p>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {(vehicles ?? []).map((v) => (
+        {(vehicles ?? []).map((v) => {
+          return (
           <div key={v.id} className="group rounded-sm bg-night-card p-5">
-            <div className={`relative flex aspect-[16/9] items-center justify-center ${v.is_active ? "" : "opacity-40"}`}>
+            {/* Image area — click the camera to edit */}
+            <div className={`relative flex aspect-[16/9] items-center justify-center overflow-hidden rounded-sm ${v.is_active ? "" : "opacity-40"}`}>
               <div
                 aria-hidden
                 className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_60%,rgba(201,167,106,0.10),transparent_70%)]"
               />
-              <Image
-                src={VEHICLE_CUTOUTS[v.type] ?? VEHICLE_CUTOUTS.sedan}
-                alt={v.name}
-                sizes="(max-width: 640px) 100vw, 320px"
-                className="relative max-h-full w-auto object-contain drop-shadow-[0_18px_16px_rgba(0,0,0,0.5)]"
-              />
+              {v.image_url ? (
+                <Image
+                  src={v.image_url}
+                  alt={v.name}
+                  fill
+                  sizes="(max-width: 640px) 100vw, 320px"
+                  className="object-contain p-3 drop-shadow-[0_18px_16px_rgba(0,0,0,0.5)]"
+                  unoptimized
+                />
+              ) : (
+                <Image
+                  src={VEHICLE_CUTOUTS[v.type] ?? VEHICLE_CUTOUTS.sedan}
+                  alt={v.name}
+                  sizes="(max-width: 640px) 100vw, 320px"
+                  className="relative max-h-full w-auto object-contain drop-shadow-[0_18px_16px_rgba(0,0,0,0.5)]"
+                />
+              )}
+              {/* Camera overlay */}
+              <button
+                onClick={() => openEdit(v)}
+                className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center gap-1.5 bg-black/0 opacity-0 transition-all duration-200 hover:bg-black/50 hover:opacity-100 focus-visible:bg-black/50 focus-visible:opacity-100"
+                aria-label={`Edit ${v.name} photo`}
+              >
+                <Camera className="h-6 w-6 text-white drop-shadow" />
+                <span className="text-[11px] font-medium text-white drop-shadow">Edit photo</span>
+              </button>
+              {/* Custom photo badge */}
+              {v.image_url && (
+                <span className="absolute bottom-2 left-2 rounded-full bg-gold/80 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-black shadow">
+                  Custom
+                </span>
+              )}
+              {/* Featured badge */}
+              {v.is_featured && (
+                <span className="absolute right-2 top-2 flex items-center gap-1 rounded-full bg-gold/90 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-black shadow">
+                  <Star className="h-2.5 w-2.5 fill-black" /> Featured
+                </span>
+              )}
             </div>
             <div className="mt-3 flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -286,21 +477,38 @@ function Fleet() {
                 </div>
               </div>
               {/* Active toggle — flipping off hides it from booking instantly */}
-              <button
-                onClick={() => toggleActive(v)}
-                role="switch"
-                aria-checked={v.is_active}
-                aria-label={`${v.name} active`}
-                className={`relative mt-1 h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors ${
-                  v.is_active ? "bg-gold" : "bg-white/15"
-                }`}
-              >
-                <span
-                  className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${
-                    v.is_active ? "left-[18px]" : "left-0.5"
+              <div className="mt-1 flex shrink-0 flex-col items-end gap-2">
+                {/* Featured star */}
+                <button
+                  onClick={() => toggleFeatured(v)}
+                  aria-pressed={v.is_featured}
+                  aria-label={`${v.name} featured on homepage`}
+                  title={v.is_featured ? "Remove from homepage" : "Feature on homepage"}
+                  className={`cursor-pointer rounded-full p-1 transition ${
+                    v.is_featured
+                      ? "text-gold drop-shadow-[0_0_6px_rgba(201,167,106,0.6)]"
+                      : "text-white/20 hover:text-white/50"
                   }`}
-                />
-              </button>
+                >
+                  <Star className={`h-4 w-4 ${v.is_featured ? "fill-gold" : ""}`} />
+                </button>
+                {/* Active toggle */}
+                <button
+                  onClick={() => toggleActive(v)}
+                  role="switch"
+                  aria-checked={v.is_active}
+                  aria-label={`${v.name} active`}
+                  className={`relative h-5 w-9 cursor-pointer rounded-full transition-colors ${
+                    v.is_active ? "bg-gold" : "bg-white/15"
+                  }`}
+                >
+                  <span
+                    className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${
+                      v.is_active ? "left-[18px]" : "left-0.5"
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-sm bg-white/10 text-center">
               <div className="bg-white/[0.04] px-3 py-2.5">
@@ -321,7 +529,8 @@ function Fleet() {
               <Pencil className="h-3 w-3" /> Edit class
             </button>
           </div>
-        ))}
+          );
+        })}
         {(!vehicles || vehicles.length === 0) && (
           <div className="rounded-sm bg-night-card p-8 text-center text-white/50 sm:col-span-2 lg:col-span-3">
             No vehicles yet — add your first class.
@@ -456,20 +665,39 @@ function Fleet() {
                   placeholder="e.g. Onboard Wi-Fi"
                 />
               </div>
+
+              {/* 5 — photo */}
+              <ImageUploadZone
+                currentUrl={form.image_url}
+                fallbackSrc={VEHICLE_CUTOUTS[form.type] ?? VEHICLE_CUTOUTS.sedan}
+                onUploaded={(url) => setForm((f) => ({ ...f, image_url: url }))}
+                onClear={() => setForm((f) => ({ ...f, image_url: null }))}
+              />
             </div>
 
             {/* Live preview — what the customer's fleet card will show */}
             <div className="md:sticky md:top-0">
               <span className="mb-2 block text-xs font-medium uppercase tracking-wider text-white/60">Preview</span>
               <div className="rounded-sm bg-night p-5">
-                <div className="relative flex aspect-[16/9] items-center justify-center">
+                <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden rounded-sm">
                   <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_60%,rgba(201,167,106,0.12),transparent_70%)]" />
-                  <Image
-                    src={VEHICLE_CUTOUTS[form.type]}
-                    alt=""
-                    sizes="260px"
-                    className="relative max-h-full w-auto object-contain drop-shadow-[0_18px_16px_rgba(0,0,0,0.5)]"
-                  />
+                  {form.image_url ? (
+                    <Image
+                      src={form.image_url}
+                      alt=""
+                      fill
+                      sizes="260px"
+                      className="object-contain p-3 drop-shadow-[0_18px_16px_rgba(0,0,0,0.5)]"
+                      unoptimized
+                    />
+                  ) : (
+                    <Image
+                      src={VEHICLE_CUTOUTS[form.type]}
+                      alt=""
+                      sizes="260px"
+                      className="relative max-h-full w-auto object-contain drop-shadow-[0_18px_16px_rgba(0,0,0,0.5)]"
+                    />
+                  )}
                 </div>
                 <div className="mt-2 font-display text-xl text-white">{form.name.trim() || "Class name"}</div>
                 {form.models.length > 0 && (
