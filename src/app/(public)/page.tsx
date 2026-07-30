@@ -10,6 +10,8 @@ import { VEHICLE_CUTOUTS } from "@/lib/vehicles";
 import { SITE } from "@/lib/site-config";
 import { testimonials } from "@/data/testimonials";
 import Image from "next/image";
+import { useQuery } from "@tanstack/react-query";
+import { useSupabase } from "@/hooks/use-supabase";
 
 /* Brand colors come from the tokens in globals.css: night / night-panel / night-card / cream / gold */
 
@@ -37,6 +39,21 @@ function Eyebrow({
 }
 
 export default function Home() {
+  const supabase = useSupabase();
+  const { data: featuredVehicles } = useQuery({
+    queryKey: ["featured-vehicles"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("vehicles")
+        .select("id, name, type, capacity, luggage, features, image_url")
+        .eq("is_featured", true)
+        .eq("is_active", true)
+        .order("sort_order")
+        .limit(3);
+      return data ?? [];
+    },
+  });
+
   return (
     <SiteLayout>
       {/* Hero */}
@@ -121,42 +138,67 @@ export default function Home() {
             <Link href="/fleet" className="reveal-underline hidden text-sm text-white/60 hover:text-gold-soft md:inline-block">View all →</Link>
           </div>
           <div className="grid gap-6 md:grid-cols-3">
-            {/* SUV leads — asked for twice: "In place of luxury sedan first must
-                be SUV", because "executive clients don't like to search, what
-                comes first that's it". Mirrors the sort_order on /fleet. */}
-            {[
-              { key: "suv", name: "Luxury SUV", cap: "1–6 guests", desc: "GMC Yukon XL. Group comfort." },
-              { key: "sedan", name: "Executive Sedan", cap: "1–3 guests", desc: "Cadillac LYRIQ. For executive travel." },
-              { key: "business", name: "Business Class", cap: "1–3 guests", desc: "Mercedes S-Class. First-class comfort." },
-            ].map((v) => (
-              <Link href="/fleet" key={v.key} className="group block">
-                <div className="card-lift overflow-hidden rounded-sm bg-night-card">
-                  <div className="relative flex aspect-[16/10] items-center justify-center p-6">
-                    <div
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(65%_55%_at_50%_60%,rgba(201,167,106,0.07),transparent_65%)]"
-                    />
-                    <Image
-                      src={VEHICLE_CUTOUTS[v.key]}
-                      alt={v.name}
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      className="relative max-h-full w-auto object-contain brightness-[.84] contrast-[1.06] saturate-[.88] drop-shadow-[0_25px_20px_rgba(0,0,0,0.55)] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                    />
-                  </div>
-                  <div className="p-6 pt-2">
-                    <div className="flex items-baseline justify-between">
-                      <h3 className="text-xl">{v.name}</h3>
-                      <span className="text-xs text-white/50">{v.cap}</span>
+            {(featuredVehicles ?? []).map((v) => {
+              const cap = `1–${v.capacity} guests`;
+              const desc = v.features?.[0] ?? "";
+              const imgSrc = v.image_url ?? (VEHICLE_CUTOUTS[v.type] ?? VEHICLE_CUTOUTS.sedan);
+              return (
+                <Link href="/fleet" key={v.id} className="group block">
+                  <div className="card-lift overflow-hidden rounded-sm bg-night-card">
+                    <div className="relative flex aspect-[16/10] items-center justify-center p-6">
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 bg-[radial-gradient(65%_55%_at_50%_60%,rgba(201,167,106,0.07),transparent_65%)]"
+                      />
+                      {v.image_url ? (
+                        <Image
+                          src={imgSrc}
+                          alt={v.name}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                          className="object-contain p-4 brightness-[.84] contrast-[1.06] saturate-[.88] drop-shadow-[0_25px_20px_rgba(0,0,0,0.55)] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                          unoptimized
+                        />
+                      ) : (
+                        <Image
+                          src={imgSrc}
+                          alt={v.name}
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                          className="relative max-h-full w-auto object-contain brightness-[.84] contrast-[1.06] saturate-[.88] drop-shadow-[0_25px_20px_rgba(0,0,0,0.55)] transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                        />
+                      )}
                     </div>
-                    <p className="mt-2 text-sm text-white/65">{v.desc}</p>
-                    {/* Visible on touch; hover-reveal on pointer devices */}
-                    <div className="mt-4 flex items-center gap-2 text-xs text-gold-soft transition-all duration-500 md:-translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100">
-                      Explore <ArrowRight className="h-3 w-3" />
+                    <div className="p-6 pt-2">
+                      <div className="flex items-baseline justify-between">
+                        <h3 className="text-xl">{v.name}</h3>
+                        <span className="text-xs text-white/50">{cap}</span>
+                      </div>
+                      <p className="mt-2 text-sm text-white/65">{desc}</p>
+                      {/* Visible on touch; hover-reveal on pointer devices */}
+                      <div className="mt-4 flex items-center gap-2 text-xs text-gold-soft transition-all duration-500 md:-translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100">
+                        Explore <ArrowRight className="h-3 w-3" />
+                      </div>
                     </div>
                   </div>
+                </Link>
+              );
+            })}
+            {/* Skeleton placeholders while loading */}
+            {!featuredVehicles && [0, 1, 2].map((i) => (
+              <div key={i} className="animate-pulse overflow-hidden rounded-sm bg-night-card">
+                <div className="aspect-[16/10] bg-white/[0.04]" />
+                <div className="p-6 pt-2 space-y-2">
+                  <div className="h-5 w-2/3 rounded bg-white/[0.06]" />
+                  <div className="h-3 w-full rounded bg-white/[0.04]" />
                 </div>
-              </Link>
+              </div>
             ))}
+            {/* Empty state */}
+            {featuredVehicles?.length === 0 && (
+              <div className="col-span-3 py-16 text-center text-white/40">
+                No featured vehicles yet — configure them in the admin fleet panel.
+              </div>
+            )}
           </div>
           <div className="mt-10 text-center md:hidden">
             <Link href="/fleet" className="inline-flex items-center gap-2 text-sm text-white/60 underline underline-offset-4 hover:text-gold-soft">

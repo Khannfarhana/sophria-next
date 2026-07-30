@@ -9,9 +9,8 @@ const REDUCED_HOLD_MS = 900;
 const FADE_MS = 700;
 
 /**
- * Branded intro loader: the limousine draws itself in silver line-art over
- * night black, the serif wordmark rises beneath it, then the overlay fades to
- * reveal the page. Plays once per browser session.
+ * Branded intro loader: a minimal side-profile SUV sits over night black while
+ * only its wheel spokes rotate. The overlay plays once per browser session.
  */
 export function SplashLoader() {
   const [visible, setVisible] = useState(false);
@@ -58,46 +57,92 @@ export function SplashLoader() {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_55%_at_50%_38%,rgba(201,167,106,0.10),transparent_65%)]" />
 
       <svg
-        viewBox="0 0 640 220"
+        viewBox="0 0 640 260"
         fill="none"
-        className="relative w-[min(80vw,520px)]"
+        className="relative w-[min(84vw,560px)]"
       >
         <defs>
-          <linearGradient id="splash-silver" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id="splash-silver" x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#fafafa" />
             <stop offset="1" stopColor="#77777c" />
           </linearGradient>
+          <linearGradient id="splash-body" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#ffffff" stopOpacity="0.11" />
+            <stop offset="1" stopColor="#c9a76a" stopOpacity="0.04" />
+          </linearGradient>
         </defs>
-        <g
+
+        {/* Original silhouette based on the reference's simple side profile. */}
+        <path
+          d="M52 184 L55 151 C57 133 70 121 89 116 L166 104 L216 59
+             C232 45 251 38 275 36 H414 C438 37 459 46 476 63
+             L510 100 L552 109 C570 113 580 126 582 144 L586 184
+             H511 C507 151 485 132 457 132 C429 132 407 151 403 184
+             H232 C228 151 206 132 178 132 C150 132 128 151 124 184 Z"
+          fill="url(#splash-body)"
           stroke="url(#splash-silver)"
           strokeWidth="3"
           strokeLinecap="round"
           strokeLinejoin="round"
+        />
+
+        {/* Panoramic glasshouse */}
+        <path
+          d="M181 103 L220 65 C234 52 253 46 275 45 H414
+             C433 46 448 53 461 68 L490 103 Z"
+          fill="#0d0d0e"
+          stroke="url(#splash-silver)"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+        <g
+          stroke="url(#splash-silver)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity="0.62"
         >
-          {/* Stretch-limousine silhouette */}
-          <path
-            className="splash-draw"
-            pathLength={1}
-            d="M28 170 H96 A30 30 0 0 1 156 170 H468 A30 30 0 0 1 528 170 H600
-               C610 170 616 164 614 156 L610 148 C606 138 596 132 580 128
-               L490 118 C478 104 462 96 440 94 L220 94 C200 94 186 98 172 106
-               L128 132 C96 136 64 140 48 144 C34 148 28 156 28 164 Z"
-          />
-          <circle className="splash-draw delay-300" pathLength={1} cx="126" cy="170" r="19" />
-          <circle className="splash-draw delay-400" pathLength={1} cx="498" cy="170" r="19" />
-          {/* Beltline + door seams */}
-          <g strokeWidth="2" opacity="0.55">
-            <path className="splash-draw delay-500" pathLength={1} d="M186 112 H462" />
-            <path className="splash-draw delay-500" pathLength={1} d="M262 94 V112 M338 94 V112 M414 94 V112" />
-          </g>
+          <path d="M330 46 L327 103 M420 47 L431 103" />
+          <path d="M64 132 H108 L88 147 H55 M552 120 H577 L580 146 H554" />
+          <path d="M294 123 H315 M405 123 H426" />
+        </g>
+
+        {/* Static tyres */}
+        <g fill="#0d0d0e" stroke="url(#splash-silver)" strokeWidth="3">
+          <circle cx="178" cy="184" r="43" />
+          <circle cx="457" cy="184" r="43" />
+        </g>
+
+        {/* Only these spoke groups move. */}
+        <g
+          className="splash-wheel splash-wheel-front"
+          stroke="url(#splash-silver)"
+          strokeWidth="3"
+          strokeLinecap="round"
+        >
+          <circle cx="178" cy="184" r="28" fill="#151518" />
+          <path d="M178 157 V174 M178 194 V211 M151 184 H168 M188 184 H205" />
+          <path d="M159 165 L171 177 M185 191 L197 203 M197 165 L185 177 M171 191 L159 203" />
+          <circle cx="178" cy="184" r="7" fill="#c9a76a" stroke="none" />
+        </g>
+        <g
+          className="splash-wheel splash-wheel-rear"
+          stroke="url(#splash-silver)"
+          strokeWidth="3"
+          strokeLinecap="round"
+        >
+          <circle cx="457" cy="184" r="28" fill="#151518" />
+          <path d="M457 157 V174 M457 194 V211 M430 184 H447 M467 184 H484" />
+          <path d="M438 165 L450 177 M464 191 L476 203 M476 165 L464 177 M450 191 L438 203" />
+          <circle cx="457" cy="184" r="7" fill="#c9a76a" stroke="none" />
         </g>
       </svg>
 
-      <div className="relative mt-2 text-center">
-        <div className="animate-rise delay-400 font-display text-4xl tracking-wide text-white md:text-5xl">
+      <div className="relative mt-1 text-center">
+        <div className="font-display text-4xl tracking-wide text-white md:text-5xl">
           Soph<span className="text-gold-soft">Ria</span>
         </div>
-        <div className="animate-rise delay-600 mt-4 flex items-center justify-center gap-4">
+        <div className="mt-4 flex items-center justify-center gap-4">
           <span className="h-px w-10 bg-gold/60 md:w-16" />
           <span className="text-[0.65rem] uppercase tracking-[0.45em] text-white/75 md:text-xs">
             Limousine Services

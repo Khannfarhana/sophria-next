@@ -473,6 +473,7 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean
+          is_featured: boolean
           luggage: number
           min_fare: number | null
           name: string
@@ -492,6 +493,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_featured?: boolean
           luggage?: number
           min_fare?: number | null
           name: string
@@ -511,6 +513,7 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean
+          is_featured?: boolean
           luggage?: number
           min_fare?: number | null
           name?: string

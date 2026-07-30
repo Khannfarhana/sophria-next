@@ -1376,12 +1376,16 @@ export interface VehiclePatch {
   luggage?: number;
   description?: string | null;
   is_active?: boolean;
+  /** When true, this vehicle appears in the homepage featured fleet section (max 3 shown). */
+  is_featured?: boolean;
   /**
    * Convention (shared with the public fleet page): features[0] is the model
    * line — the vehicles in this class ("Cadillac LYRIQ · Lexus ES") — and the
    * rest are amenities.
    */
   features?: string[];
+  /** Custom vehicle photo URL from Supabase storage (vehicle-images bucket). Null = use the default cutout. */
+  image_url?: string | null;
 }
 
 function validateVehicleNumbers(patch: VehiclePatch) {
@@ -1427,7 +1431,7 @@ export async function updateVehicleAction(vehicleId: string, patch: VehiclePatch
   // Whitelist — never spread a client object into an update. `type` is
   // deliberately absent: it is fixed after creation.
   const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
-  for (const key of ["name", "base_rate", "hourly_rate", "per_km_rate", "min_fare", "tariff_multiplier", "capacity", "luggage", "description", "is_active", "features"] as const) {
+  for (const key of ["name", "base_rate", "hourly_rate", "per_km_rate", "min_fare", "tariff_multiplier", "capacity", "luggage", "description", "is_active", "is_featured", "features", "image_url"] as const) {
     if (patch[key] !== undefined) update[key] = patch[key];
   }
   const { error } = await getServiceClient()
@@ -1453,6 +1457,7 @@ export async function createVehicleAction(input: {
   luggage: number;
   description: string | null;
   features?: string[];
+  image_url?: string | null;
 }) {
   await requireSession("admin");
   validateVehicleNumbers(input);
@@ -1473,4 +1478,26 @@ export async function createVehicleAction(input: {
   if (error) throw new Error(error.message);
   revalidatePath("/fleet");
   return { success: true };
+}
+
+/** Admin: upload a vehicle photo to the vehicle-images storage bucket and return the public URL. */
+export async function uploadVehicleImageAction(formData: FormData): Promise<string> {
+  await requireSession("admin");
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) throw new Error("No file provided.");
+  const allowed = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+  if (!allowed.includes(file.type)) throw new Error("Only PNG, JPEG, or WebP images are allowed.");
+  if (file.size > 8 * 1024 * 1024) throw new Error("Image must be under 8 MB.");
+  const ext = (file.name.split(".").pop() ?? "png").toLowerCase();
+  const path = `vehicles/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+  const admin = getServiceClient();
+  const arrayBuffer = await file.arrayBuffer();
+  const uint8 = new Uint8Array(arrayBuffer);
+  const { error } = await admin.storage.from("vehicle-images").upload(path, uint8, {
+    upsert: true,
+    contentType: file.type,
+  });
+  if (error) throw new Error(`Upload failed: ${error.message}`);
+  const { data: { publicUrl } } = admin.storage.from("vehicle-images").getPublicUrl(path);
+  return publicUrl;
 }

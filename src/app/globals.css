@@ -260,15 +260,19 @@
   animation: shimmer 6s linear infinite;
 }
 
-/* Splash intro: line-art draws itself (paths use pathLength=1) */
-@keyframes splash-draw {
-  from { stroke-dashoffset: 1; }
-  to   { stroke-dashoffset: 0; }
+/* Splash intro: the SUV stays still while only its wheel spokes turn. */
+@keyframes splash-wheel-spin {
+  to { transform: rotate(360deg); }
 }
-@utility splash-draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: splash-draw 1.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+.splash-wheel {
+  animation: splash-wheel-spin 0.9s linear infinite;
+  transform-box: view-box;
+}
+.splash-wheel-front {
+  transform-origin: 178px 184px;
+}
+.splash-wheel-rear {
+  transform-origin: 457px 184px;
 }
 
 @utility delay-100 { animation-delay: 0.1s; }
@@ -298,9 +302,8 @@
 
 /* Reduced motion: show the finished artwork immediately */
 @media (prefers-reduced-motion: reduce) {
-  .splash-draw, .animate-rise, .animate-kenburns {
+  .splash-wheel, .animate-rise, .animate-kenburns {
     animation: none;
-    stroke-dashoffset: 0;
     opacity: 1;
     transform: none;
   }

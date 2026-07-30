@@ -20,7 +20,7 @@ export function BookingWidget() {
   const [pickupCoords, setPickupCoords] = useState<Coords>(null);
   const [dropoffCoords, setDropoffCoords] = useState<Coords>(null);
   const [datetime, setDatetime] = useState("");
-  const [vehicle, setVehicle] = useState("sedan");
+  const [vehicle, setVehicle] = useState("suv");
   const [duration, setDuration] = useState(HOURLY_MIN_HOURS);
   const [flight, setFlight] = useState("");
 
@@ -143,9 +143,9 @@ export function BookingWidget() {
             onChange={(e) => setVehicle(e.target.value)}
             wrapperClassName="w-full"
           >
+            <option value="suv">SUV</option>
             <option value="sedan">Luxury Sedan</option>
             <option value="business">Business Class</option>
-            <option value="suv">SUV</option>
             <option value="limousine">Limousine</option>
             <option value="party_bus">Party Bus</option>
           </CustomSelect>

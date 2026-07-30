@@ -67,8 +67,9 @@ export default async function FleetPage() {
                       className="absolute bottom-4 left-1/2 h-12 w-3/4 -translate-x-1/2 rounded-[100%] bg-black/80 blur-2xl"
                     />
                     <Image
-                      src={VEHICLE_CUTOUTS[v.type] ?? VEHICLE_CUTOUTS.sedan}
+                      src={v.image_url ?? (VEHICLE_CUTOUTS[v.type] ?? VEHICLE_CUTOUTS.sedan)}
                       alt={`${v.name} — ${modelLine}`}
+                      {...(v.image_url ? { width: 800, height: 450, unoptimized: true } : {})}
                       sizes="(max-width: 768px) 100vw, 720px"
                       className="relative mx-auto w-full max-w-2xl object-contain brightness-[.84] contrast-[1.06] saturate-[.88] drop-shadow-[0_40px_35px_rgba(0,0,0,0.6)] transition-transform duration-700 ease-out hover:scale-[1.02]"
                     />
