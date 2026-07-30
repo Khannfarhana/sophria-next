@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteLayout } from "@/components/site/SiteLayout";
 import { PageHero } from "@/components/site/PageHero";
+import { SITE } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "About",
@@ -17,7 +18,7 @@ export default function AboutPage() {
       <PageHero
         eyebrow="About"
         title={<>A standard, <span className="text-gold-soft">quietly held.</span></>}
-        sub="SophRia was founded in 2018 on a simple idea: that arriving somewhere should feel as considered as the destination itself."
+        sub={`SophRia was founded in ${SITE.established} on a simple idea: that arriving somewhere should feel as considered as the destination itself.`}
       />
 
       {/* Mission + Promise */}

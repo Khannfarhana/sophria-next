@@ -273,6 +273,13 @@ function BookFlow() {
   );
   const fare = bd.subtotal;
 
+  // The HST *amount* comes from pricing_config (priceBreakdown multiplies by
+  // cfg.hstRate), so the percentage next to it has to come from there too.
+  // Hardcoding "13%" meant the label contradicted the charge the moment anyone
+  // edited the rate card — the same trap the terms page already fixed.
+  const hstPct = +(pricingConfig.hstRate * 100).toFixed(2);
+  const hstLabel = `HST (${hstPct}%)`;
+
   const [confirming, setConfirming] = useState(false);
 
   const confirm = async () => {
@@ -340,7 +347,7 @@ function BookFlow() {
       ...(bd.airportFee > 0
         ? ([["Airport fee", `$${bd.airportFee.toFixed(2)}`]] as [string, string][])
         : []),
-      ["HST (13%)", `$${bd.hst.toFixed(2)}`],
+      [hstLabel, `$${bd.hst.toFixed(2)}`],
       ...(s.passengerPhone ? ([["Phone", s.passengerPhone]] as [string, string][]) : []),
     ];
     const rowsHtml = rows
@@ -375,7 +382,7 @@ function BookFlow() {
     <div class="ref"><div><div class="lbl">Booking reference</div><div class="num">${esc(reference)}</div></div><div class="badge">${esc(tripTypeLabel(s.tripType))}</div></div>
     <table>${rowsHtml}</table>
     <div class="total"><div class="lbl">Estimated total (incl. HST)</div><div class="amt">$${bd.total.toFixed(2)} CAD</div></div>
-    <div class="foot">This is an estimate, not a paid invoice. The total includes 13% HST; tolls, parking and waiting time are extra where applicable, and gratuity is added at payment. Once dispatch confirms your reservation you'll receive a secure payment link. Thank you for choosing SophRia — luxury limousine &amp; chauffeur services across Toronto &amp; Southern Ontario.</div>
+    <div class="foot">This is an estimate, not a paid invoice. The total includes ${hstPct}% HST; tolls, parking and waiting time are extra where applicable, and gratuity is added at payment. Once dispatch confirms your reservation you'll receive a secure payment link. Thank you for choosing SophRia — luxury limousine &amp; chauffeur services across Toronto &amp; Southern Ontario.</div>
   </div>
   <script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script>
 </body></html>`;
@@ -685,7 +692,7 @@ function BookFlow() {
                       ...(bd.airportFee > 0
                         ? [["Airport fee", `$${bd.airportFee.toFixed(2)}`] as [string, string]]
                         : []),
-                      ["HST (13%)", `$${bd.hst.toFixed(2)}`],
+                      [hstLabel, `$${bd.hst.toFixed(2)}`],
                       ["Estimated total", `$${bd.total.toFixed(2)} CAD`],
                     ] as [string, string][]).map(([k, v]) => (
                       <div key={k} className={`flex justify-between py-2.5 ${k !== "Estimated total" ? "border-b border-white/10" : "font-medium text-white"}`}>
@@ -704,7 +711,7 @@ function BookFlow() {
                     </p>
                   ) : (
                     <p className="text-xs text-white/50">
-                      The total above includes 13% HST. Highway tolls (incl. 407), parking, waiting time beyond the complimentary period and additional stops are extra where applicable. Gratuity is added at payment.
+                      The total above includes {hstPct}% HST. Highway tolls (incl. 407), parking, waiting time beyond the complimentary period and additional stops are extra where applicable. Gratuity is added at payment.
                     </p>
                   )}
                 </div>

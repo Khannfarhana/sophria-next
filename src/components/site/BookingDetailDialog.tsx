@@ -15,7 +15,7 @@ import { AddressAutocomplete } from "@/components/site/AddressAutocomplete";
 import { StatusBadge } from "@/components/site/StatusBadge";
 import { getDirections, type Place } from "@/lib/mapbox";
 import { formatDateTime } from "@/lib/datetime";
-import { priceBreakdown, tripTypeLabel, HOURLY_MIN_HOURS, HST_RATE, type TripType } from "@/lib/pricing";
+import { priceBreakdown, tripTypeLabel, HOURLY_MIN_HOURS, type TripType } from "@/lib/pricing";
 import { resolvePearsonTariff } from "@/lib/tariff";
 import { usePricingConfig } from "@/hooks/use-pricing-config";
 import { useTariffDestinations } from "@/hooks/use-tariff-destinations";
@@ -233,6 +233,13 @@ export function BookingDetailDialog({
   };
   const tip = Number(b.tip ?? 0);
   const grandTotal = fare.subtotal + fare.hst + tip;
+
+  // Percentage shown next to the HST amount, derived from that amount so the
+  // two can never disagree — including for pre-HST bookings, which carry 0.
+  const hstLabel =
+    fare.subtotal > 0 && fare.hst > 0
+      ? `HST (${+((fare.hst / fare.subtotal) * 100).toFixed(1)}%)`
+      : "HST";
 
   const save = async () => {
     if (!pickup || (!isHourly && !dropoff)) {
@@ -461,7 +468,12 @@ export function BookingDetailDialog({
               <FareRow label="Base fare" value={fare.baseFare + fare.markup} />
               {fare.airportFee > 0 && <FareRow label="Airport pickup fee" value={fare.airportFee} />}
               {fare.airportFee > 0 && <FareRow label="Subtotal" value={fare.subtotal} />}
-              <FareRow label={`HST (${Math.round(HST_RATE * 100)}%)`} value={fare.hst} />
+              {/* Derive the rate from the money actually on the booking rather
+                  than from a constant. `fare.hst` is read as-is (see above):
+                  pre-HST bookings carry 0, and a hardcoded 13% would label
+                  those "HST (13%) $0.00". Falls back to a bare "HST" when
+                  there's no subtotal to divide by. */}
+              <FareRow label={hstLabel} value={fare.hst} />
               {tip > 0 && <FareRow label="Driver tip" value={tip} />}
             </dl>
             <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">

@@ -51,5 +51,6 @@ export const SITE = {
   serviceArea: "Greater Toronto Area and across the border",
   /** Long form, kept for SEO and the pages that enumerate coverage. */
   region: "Toronto, Hamilton, Burlington, Oakville, Mississauga, Niagara Region & Southern Ontario",
-  established: 2018,
+  /** Founding year, as the client states it (29 Jul). Rendered by the hero eyebrow and the OG card. */
+  established: 2024,
 } as const;
