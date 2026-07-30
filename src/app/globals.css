@@ -260,19 +260,52 @@
   animation: shimmer 6s linear infinite;
 }
 
-/* Splash intro: the SUV stays still while only its wheel spokes turn. */
-@keyframes splash-wheel-spin {
-  to { transform: rotate(360deg); }
+/* Splash intro: text is the only animated element. */
+@keyframes splash-wordmark-reveal {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(16px) scale(0.97);
+    letter-spacing: 0.14em;
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+    letter-spacing: 0.04em;
+  }
 }
-.splash-wheel {
-  animation: splash-wheel-spin 0.9s linear infinite;
-  transform-box: view-box;
+@keyframes splash-tagline-reveal {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(10px);
+    letter-spacing: 0.65em;
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+    letter-spacing: 0.45em;
+  }
 }
-.splash-wheel-front {
-  transform-origin: 178px 184px;
+@keyframes splash-accent-shine {
+  from { background-position: 180% 50%; }
+  to { background-position: -60% 50%; }
 }
-.splash-wheel-rear {
-  transform-origin: 457px 184px;
+.splash-wordmark {
+  animation: splash-wordmark-reveal 1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.splash-wordmark-accent {
+  color: transparent;
+  background: linear-gradient(90deg, #c9a76a 0%, #c9a76a 38%, #fff1cb 50%, #c9a76a 62%, #c9a76a 100%);
+  background-size: 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: splash-accent-shine 1.35s 0.45s ease-in-out both;
+}
+.splash-tagline {
+  animation: splash-tagline-reveal 0.9s 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @utility delay-100 { animation-delay: 0.1s; }
@@ -302,9 +335,10 @@
 
 /* Reduced motion: show the finished artwork immediately */
 @media (prefers-reduced-motion: reduce) {
-  .splash-wheel, .animate-rise, .animate-kenburns {
+  .splash-wordmark, .splash-wordmark-accent, .splash-tagline, .animate-rise, .animate-kenburns {
     animation: none;
     opacity: 1;
+    filter: none;
     transform: none;
   }
 }
