@@ -8,7 +8,7 @@ import { SiteLayout } from "@/components/site/SiteLayout";
 import { PageHero } from "@/components/site/PageHero";
 import { useAuth } from "@/lib/use-auth";
 import { useSupabase } from "@/hooks/use-supabase";
-import { VEHICLE_IMAGES } from "@/lib/vehicles";
+import { VEHICLE_CUTOUTS } from "@/lib/vehicles";
 import { Check, ArrowRight, ArrowLeft, Sparkles, Users, Luggage, Download, Plus, X } from "lucide-react";
 import Image from "next/image";
 import { createBookingAction } from "@/lib/actions";
@@ -587,8 +587,15 @@ function BookFlow() {
                       }`}
                     >
                       <input type="radio" name="v" checked={s.vehicleId === v.id} onChange={() => setS({ ...s, vehicleId: v.id })} className="sr-only" />
-                      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-black">
-                        <Image src={v.image_url ?? (VEHICLE_IMAGES[v.type] ?? VEHICLE_IMAGES.sedan)} alt={v.name} fill sizes="96px" className="object-cover" unoptimized={!!v.image_url} />
+                      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_50%_62%,rgba(201,167,106,0.16),rgba(255,255,255,0.03)_68%)]">
+                        <Image
+                          src={v.image_url ?? (VEHICLE_CUTOUTS[v.type] ?? VEHICLE_CUTOUTS.sedan)}
+                          alt={v.name}
+                          fill
+                          sizes="96px"
+                          className={v.image_url ? "object-cover" : "object-contain p-1"}
+                          unoptimized={!!v.image_url}
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium text-white">{v.name}</div>
@@ -787,13 +794,13 @@ function BookFlow() {
                   {/* Vehicle showcase */}
                   {selected && (
                     <div className="flex items-center gap-4 border-b border-white/10 px-6 py-4">
-                      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-black ring-1 ring-white/10">
+                      <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_50%_62%,rgba(201,167,106,0.16),rgba(255,255,255,0.03)_68%)] ring-1 ring-white/10">
                         <Image
-                          src={selected.image_url ?? (VEHICLE_IMAGES[selected.type] ?? VEHICLE_IMAGES.sedan)}
+                          src={selected.image_url ?? (VEHICLE_CUTOUTS[selected.type] ?? VEHICLE_CUTOUTS.sedan)}
                           alt={selected.name}
                           fill
                           sizes="96px"
-                          className="object-cover"
+                          className={selected.image_url ? "object-cover" : "object-contain p-1"}
                           unoptimized={!!selected.image_url}
                         />
                       </div>

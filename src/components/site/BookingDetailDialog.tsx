@@ -20,7 +20,7 @@ import { resolvePearsonTariff } from "@/lib/tariff";
 import { usePricingConfig } from "@/hooks/use-pricing-config";
 import { useTariffDestinations } from "@/hooks/use-tariff-destinations";
 import { parseStops, routableStops } from "@/lib/stops";
-import { VEHICLE_IMAGES } from "@/lib/vehicles";
+import { VEHICLE_CUTOUTS } from "@/lib/vehicles";
 import { updateBookingLocationAction, getBookingDriverAction, getBookingOtpAction } from "@/lib/actions";
 import { createBalanceCheckoutSessionAction } from "@/lib/payment-actions";
 
@@ -69,6 +69,7 @@ export interface BookingRow {
   vehicles?: {
     name?: string | null;
     type?: string | null;
+    image_url?: string | null;
     base_rate?: number | string | null;
     hourly_rate?: number | string | null;
     per_km_rate?: number | string | null;
@@ -271,7 +272,11 @@ export function BookingDetailDialog({
   };
 
   const dt = formatDateTime(b.pickup_datetime);
-  const vehImg = b.vehicles?.type ? (VEHICLE_IMAGES[b.vehicles.type] ?? VEHICLE_IMAGES.sedan) : VEHICLE_IMAGES.sedan;
+  const vehImg =
+    b.vehicles?.image_url ??
+    (b.vehicles?.type
+      ? (VEHICLE_CUTOUTS[b.vehicles.type] ?? VEHICLE_CUTOUTS.sedan)
+      : VEHICLE_CUTOUTS.sedan);
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
@@ -426,8 +431,15 @@ export function BookingDetailDialog({
 
           {/* Vehicle */}
           <div className="flex items-center gap-4 border-b border-white/10 px-6 py-4">
-            <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-black ring-1 ring-white/10">
-              <Image src={vehImg} alt={b.vehicles?.name ?? "Vehicle"} fill sizes="80px" className="object-cover" />
+            <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-[radial-gradient(circle_at_50%_62%,rgba(201,167,106,0.16),rgba(255,255,255,0.03)_68%)] ring-1 ring-white/10">
+              <Image
+                src={vehImg}
+                alt={b.vehicles?.name ?? "Vehicle"}
+                fill
+                sizes="80px"
+                className={b.vehicles?.image_url ? "object-cover" : "object-contain p-1"}
+                unoptimized={!!b.vehicles?.image_url}
+              />
             </div>
             <div className="min-w-0">
               <div className="text-[10px] uppercase tracking-[0.2em] text-white/45">Vehicle</div>
