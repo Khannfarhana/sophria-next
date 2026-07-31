@@ -180,8 +180,8 @@ function ImageUploadZone({
           </button>
           {showTip && (
             <div className="absolute left-6 top-0 z-50 w-64 rounded-sm border border-white/15 bg-[#1a1a1e] p-3 text-[11px] leading-relaxed text-white/70 shadow-xl">
-              <p className="mb-1 font-medium text-white">Best results with PNG cutouts</p>
-              Background-removed PNGs display best — the vehicle will float over the gold gradient stage on fleet and booking cards. Tools like <span className="text-gold-soft">remove.bg</span> or Photoshop&apos;s &ldquo;Remove Background&rdquo; work well.
+              <p className="mb-1 font-medium text-white">Best results with transparent cutouts</p>
+              Background-removed PNG or WebP images display best — the vehicle will float over the gold gradient stage on fleet and booking cards. Tools like <span className="text-gold-soft">remove.bg</span> or Photoshop&apos;s &ldquo;Remove Background&rdquo; work well.
             </div>
           )}
         </div>
