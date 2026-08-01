@@ -68,9 +68,9 @@ export default function AboutPage() {
           <h2 className="mb-10 text-3xl font-light md:text-4xl">The people behind the service.</h2>
           <div className="grid gap-6 md:grid-cols-3">
             {[
-              { n: "Sophia Reyes", r: "Founder & CEO" },
-              { n: "Marcus Chen", r: "Head of Operations" },
-              { n: "Priya Anand", r: "Client Experience" },
+              { n: "Mansoor Nawaz", r: "Founder & CEO" },
+              { n: "Valentina Vladimirivna", r: "Head of Operations" },
+              { n: "Team SophRia", r: "Client Experience" },
             ].map((m) => (
               <div key={m.n} className="flex items-center gap-5 rounded-sm bg-night-card p-6">
                 <div
